@@ -55,8 +55,6 @@
 /* Global Cards */
 .intro-card,
 .project-card,
-.contact-card,
-.channel-card,
 .news-card,
 .index-card,
 .article-card,
@@ -69,7 +67,6 @@
 }
 
 .project-card:hover,
-.channel-card:hover,
 .news-card:hover,
 .index-card:hover,
 .article-card:hover,
@@ -82,7 +79,6 @@
 /* Card Paragraph Layouts (Unified to prevent unbalanced right whitespace) */
 .section-card .editorial-text,
 .intro-card p,
-.contact-card p,
 .about-card p {
   max-width: none !important;
 }

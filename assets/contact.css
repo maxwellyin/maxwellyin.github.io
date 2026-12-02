@@ -1,96 +1,74 @@
 /* ── contact.css — Contact Page Specific Styles ── */
 
 :root {
-  --max-width: 860px;
+  --max-width: 760px;
 }
 
 h1 {
   font-size: clamp(2.25rem, 4.7vw, 3.7rem);
 }
 
-.subtitle {
-  max-width: 720px;
-}
-
-.contact-card {
-  padding: var(--card-padding);
-  margin-bottom: 24px;
-}
-
-.contact-card p {
+.contact-list {
+  list-style: none;
   margin: 0;
-  color: var(--muted);
-  font-size: 1.03rem;
+  padding: 0;
+  border-top: 1px solid var(--border);
 }
 
-.channel-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+.contact-list li {
+  border-bottom: 1px solid var(--border);
 }
 
-.channel-card {
-  padding: 24px;
+.contact-list a {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
+  align-items: baseline;
+  gap: 16px;
+  padding: 26px 4px;
+  color: var(--text);
 }
 
-.channel-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.channel-icon {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-  color: var(--accent);
-  opacity: 0.9;
-}
-
-.channel-icon svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.channel-label {
-  color: var(--accent);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-weight: 800;
-  font-size: 0.8rem;
-}
-
-.channel-title {
-  margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.2;
+.contact-platform {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  font-weight: 600;
   letter-spacing: -0.03em;
+  transition: color var(--transition);
 }
 
-.channel-copy {
+.contact-handle {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
   color: var(--muted);
-  font-size: 0.98rem;
-  margin: 0;
-  flex: 1;
 }
 
-.channel-link {
-  width: fit-content;
+.contact-arrow {
+  margin-left: auto;
+  font-size: 1.05rem;
+  color: var(--accent);
+  transition: transform var(--transition);
 }
 
-@media (max-width: 860px) {
-  .channel-grid {
-    grid-template-columns: 1fr;
+.contact-list a:hover .contact-platform {
+  color: var(--accent);
+}
+
+.contact-list a:hover .contact-arrow {
+  transform: translate(2px, -2px);
+}
+
+@media (max-width: 560px) {
+  .contact-list a {
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    padding: 20px 4px;
   }
-}
 
-@media (max-width: 780px) {
-  .contact-card,
-  .channel-card { 
-    padding: var(--card-padding-mobile); 
+  .contact-handle {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .contact-arrow {
+    order: 2;
   }
 }
