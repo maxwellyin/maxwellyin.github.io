@@ -5,7 +5,6 @@
     { href: "/", label: "Home", page: "home" },
     { href: "/projects", label: "Projects", page: "projects" },
     { href: "/field-notes/", label: "Notes", page: "field-notes" },
-    { href: "/resume", label: "Resume", page: "resume" },
     { href: "/contact", label: "Contact", page: "contact" },
   ];
 
