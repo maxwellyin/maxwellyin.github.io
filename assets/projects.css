@@ -31,20 +31,8 @@ h1 {
 }
 
 .project-preview {
-  position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
-}
-
-.project-preview::after {
-  content: "";
-  position: absolute;
-  right: -72px;
-  bottom: -90px;
-  width: 210px;
-  height: 210px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.14);
 }
 
 .preview-cineseek {
@@ -56,7 +44,7 @@ h1 {
 }
 
 .preview-adapters {
-  background: linear-gradient(135deg, #1e293b 0%, #64748b 48%, #22c55e 100%);
+  background: #faf7f4;
 }
 
 .project-preview img {
@@ -67,22 +55,9 @@ h1 {
   object-position: center top;
 }
 
-.project-preview-label {
-  position: relative;
-  z-index: 1;
-  position: absolute;
-  top: 18px;
-  left: 18px;
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
-  font-size: 0.72rem;
-  font-weight: 800;
-  opacity: 0.92;
-  color: white;
-  padding: 8px 12px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.42);
-  backdrop-filter: blur(8px);
+.preview-adapters img {
+  object-fit: contain;
+  object-position: center;
 }
 
 .project-body {
