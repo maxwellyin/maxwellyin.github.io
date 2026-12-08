@@ -17,8 +17,7 @@ body {
 .status-box h2,
 .article-card h2,
 .article-card h3,
-.index-card h2,
-.meta-card h2 {
+.index-card h2 {
   font-family: var(--font-display);
 }
 
@@ -92,7 +91,6 @@ a:hover {
 }
 
 .intro-card p,
-.meta-card p,
 .article-lead {
   color: var(--muted);
 }
@@ -106,8 +104,7 @@ a:hover {
 
 .status-box h2,
 .article-card h2,
-.index-card h2,
-.meta-card h2 {
+.index-card h2 {
   margin: 0 0 10px;
   letter-spacing: -0.03em;
 }
@@ -245,31 +242,17 @@ a:hover {
 .meta-card {
   position: sticky;
   top: 80px;
-  display: flex;
-  flex-direction: column;
   max-height: calc(100vh - 96px);
   max-height: calc(100dvh - 96px);
-  padding: 22px 20px;
-}
-
-.meta-card h2 {
-  flex: 0 0 auto;
-}
-
-.meta-scroll {
-  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
-}
-
-.meta-scroll > p:first-child {
-  margin-top: 0;
+  padding: 20px;
 }
 
 .toc {
-  margin: 14px 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
@@ -387,11 +370,7 @@ a:hover {
 
   .meta-card {
     position: static;
-    display: block;
     max-height: none;
-  }
-
-  .meta-scroll {
     overflow: visible;
   }
 
