@@ -48,9 +48,8 @@ header h1 {
 }
 
 .subtitle {
-  max-width: 58ch;
   margin: 14px 0 0;
-  font-size: 1.05rem;
+  font-size: 1rem;
   line-height: 1.6;
 }
 
