@@ -8,7 +8,7 @@
   <title>A Comparative Analysis of Large-Model Architectures for Long Context and Reasoning - Field Notes - Maxwell J. Yin</title>
   <meta content="Full HTML edition of the long-context and reasoning architecture analysis by Maxwell J. Yin." name="description"/>
   <link href="/assets/site-theme.css?v=20261202040853" rel="stylesheet"/>
-  <link href="../../blog.css?v=20261206" rel="stylesheet"/>
+  <link href="../../blog.css?v=20261208120500" rel="stylesheet"/>
 </head>
 <body data-page="field-notes">
   <!-- Main Sticky Nav Shell -->
@@ -36,8 +36,10 @@
 
       <aside class="meta-card">
         <h2>On This Page</h2>
+        <div class="meta-scroll">
         <p>When long-context reasoning becomes a deployment requirement, architecture choice stops being academic. This note compares the main model families through the lenses of capability, throughput, memory, and serving realism.</p>
         <ul class="toc"><li><a href="#evaluated-models-and-architectural-paradigms">Evaluated Models and Architectural Paradigms</a></li><li class="toc-sub"><a href="#high-parameter-sota-architecture-group">High-Parameter SOTA Architecture Group</a></li><li class="toc-sub"><a href="#hybrid-attention-qwen3-next-and-kimi-linear-48b">Hybrid Attention: Qwen3-Next and Kimi-Linear-48B</a></li><li class="toc-sub"><a href="#dense-transformer-qwen2-5-32b-awq-and-minimax-m2">Dense Transformer: Qwen2.5-32B-AWQ and Minimax-M2</a></li><li class="toc-sub"><a href="#diffusion-llm-paradigm-comparison-group">Diffusion LLM Paradigm Comparison Group</a></li><li class="toc-sub"><a href="#diffusion-language-model-llada2-0-mini-preview">Diffusion Language Model: LLaDA2.0-mini-preview</a></li><li class="toc-sub"><a href="#dense-transformer-baselines-qwen3-14b-and-qwen2-5-14b-instruct">Dense Transformer Baselines: Qwen3-14B and Qwen2.5-14B-Instruct</a></li><li class="toc-sub"><a href="#cross-modal-token-compression-model-glyph">Cross-Modal Token Compression Model: Glyph</a></li><li class="toc-sub"><a href="#summary">Summary</a></li><li><a href="#experimental-design-and-performance-evaluation">Experimental Design and Performance Evaluation</a></li><li class="toc-sub"><a href="#longbench-v1">LongBench-v1</a></li><li class="toc-sub"><a href="#retrieval-counting">Retrieval / Counting</a></li><li class="toc-sub"><a href="#summarization">Summarization</a></li><li class="toc-sub"><a href="#single-hop-qa-general-qa">Single-hop QA / General QA</a></li><li class="toc-sub"><a href="#multi-hop-reasoning">Multi-hop / Reasoning</a></li><li class="toc-sub"><a href="#code-repository-program-qa">Code / Repository / Program QA</a></li><li class="toc-sub"><a href="#classification">Classification</a></li><li class="toc-sub"><a href="#inference-throughput-and-memory-footprint">Inference Throughput and Memory Footprint</a></li><li class="toc-sub"><a href="#lm-harness">LM Harness</a></li><li><a href="#conclusion">Conclusion</a></li></ul>
+        </div>
       </aside>
     </div>
   </main>

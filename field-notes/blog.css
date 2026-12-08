@@ -189,6 +189,11 @@ a:hover {
   line-height: 1.15;
 }
 
+.article-card h2[id],
+.article-card h3[id] {
+  scroll-margin-top: 84px;
+}
+
 .article-card h3 {
   margin-top: 26px;
   margin-bottom: 10px;
@@ -239,8 +244,28 @@ a:hover {
 
 .meta-card {
   position: sticky;
-  top: 18px;
+  top: 80px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
   padding: 22px 20px;
+}
+
+.meta-card h2 {
+  flex: 0 0 auto;
+}
+
+.meta-scroll {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.55) transparent;
+}
+
+.meta-scroll > p:first-child {
+  margin-top: 0;
 }
 
 .toc {
@@ -362,6 +387,12 @@ a:hover {
 
   .meta-card {
     position: static;
+    display: block;
+    max-height: none;
+  }
+
+  .meta-scroll {
+    overflow: visible;
   }
 
   .intro-card,
