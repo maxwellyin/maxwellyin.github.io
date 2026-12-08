@@ -42,39 +42,43 @@ a:hover {
   font-weight: 600;
 }
 
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border-radius: 999px;
-  padding: 7px 12px;
-  margin-bottom: 16px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #dbeafe;
-  font-size: 0.82rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+header h1 {
+  font-size: clamp(2rem, 3.4vw, 2.85rem);
+  line-height: 1.14;
+}
+
+.subtitle {
+  max-width: 58ch;
+  margin: 14px 0 0;
+  font-size: 1.05rem;
+  line-height: 1.6;
 }
 
 .hero-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 22px;
-}
-
-.hero-meta span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 36px;
-  padding: 0 13px;
-  border-radius: 999px;
-  background: var(--soft);
+  align-items: baseline;
+  margin-top: 20px;
   color: #7f8faf;
   font-size: 0.88rem;
   font-weight: 500;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+}
+
+.hero-meta span {
+  display: inline;
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  letter-spacing: inherit;
+}
+
+.hero-meta span + span::before {
+  content: "·";
+  margin: 0 8px;
+  color: #cbd5e1;
 }
 
 
@@ -168,11 +172,25 @@ a:hover {
 }
 
 
+.article-main {
+  padding-top: 36px;
+}
+
 .article-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 280px;
   gap: 24px;
   align-items: start;
+}
+
+.article-tags {
+  margin: 0 0 20px;
+}
+
+.article-tags .tag {
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+  padding: 4px 10px !important;
 }
 
 .article-card {
@@ -402,14 +420,7 @@ a:hover {
   }
 
   .hero-meta {
-    gap: 8px;
     margin-top: 16px;
-  }
-
-  .hero-meta span {
-    min-height: 32px;
-    padding: 0 11px;
-    font-size: 0.82rem;
   }
 
 
