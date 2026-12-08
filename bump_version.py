@@ -1,37 +1,46 @@
 #!/usr/bin/env python3
-import os
-import re
+"""Bump asset cache-busting query strings across the static site.
+
+The Field Notes build reads the same version from field-notes/versions.json,
+so it stays in sync when pages are regenerated.
+"""
+
+from __future__ import annotations
+
 import datetime
+import json
+import re
+from pathlib import Path
 
-# Generate a unique version string using the current timestamp (e.g., 20260519125500)
-new_version = datetime.datetime.utcnow().strftime("%Y%m%d%H%M%S")
-print(f"Bumping version query parameters to: ?v={new_version}")
+ROOT = Path(__file__).resolve().parent
+VERSIONS_FILE = ROOT / "field-notes" / "versions.json"
+VERSION_RE = re.compile(r"(\?v=)[0-9A-Za-z_-]+")
+SKIP_DIRS = {".git", ".venv", ".venv-field-notes", "node_modules", "__pycache__"}
 
-# Regex to find links with version parameters, matching '?v=' followed by alphanumeric characters, dashes, or underscores
-version_regex = re.compile(r'(\?v=)[0-9A-Za-z_-]+')
 
-changed_files = 0
+def main() -> int:
+    new_version = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d%H%M%S")
+    print(f"Bumping version query parameters to: ?v={new_version}")
 
-for root, dirs, files in os.walk('.'):
-    # Ignore venv, git, and other dependency folders
-    if any(p in root for p in ['.git', '.venv', 'node_modules']):
-        continue
-        
-    for file in files:
-        if file.endswith(('.html', '.css')):
-            file_path = os.path.join(root, file)
-            try:
-                with open(file_path, 'r', encoding='utf-8') as f:
-                    content = f.read()
-                
-                if version_regex.search(content):
-                    new_content = version_regex.sub(rf'\g<1>{new_version}', content)
-                    if new_content != content:
-                        with open(file_path, 'w', encoding='utf-8') as f:
-                            f.write(new_content)
-                        print(f"Updated: {file_path}")
-                        changed_files += 1
-            except Exception as e:
-                print(f"Error processing {file_path}: {e}")
+    changed = 0
+    for path in ROOT.rglob("*"):
+        if not path.is_file() or path.suffix not in {".html", ".css"}:
+            continue
+        if any(part in SKIP_DIRS for part in path.parts):
+            continue
+        content = path.read_text(encoding="utf-8")
+        updated = VERSION_RE.sub(rf"\g<1>{new_version}", content)
+        if updated != content:
+            path.write_text(updated, encoding="utf-8")
+            print(f"Updated: {path.relative_to(ROOT)}")
+            changed += 1
 
-print(f"Successfully updated {changed_files} files.")
+    versions = {"site": new_version, "blog": new_version}
+    VERSIONS_FILE.write_text(json.dumps(versions, indent=2) + "\n", encoding="utf-8")
+    print(f"Updated: {VERSIONS_FILE.relative_to(ROOT)}")
+    print(f"Successfully updated {changed} files.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

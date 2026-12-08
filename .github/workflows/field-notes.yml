@@ -1,0 +1,26 @@
+name: Field Notes
+
+on:
+  push:
+    paths:
+      - "field-notes/**"
+      - "bump_version.py"
+      - ".github/workflows/field-notes.yml"
+  pull_request:
+    paths:
+      - "field-notes/**"
+      - "bump_version.py"
+      - ".github/workflows/field-notes.yml"
+
+jobs:
+  build-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Pandoc
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y pandoc
+      - name: Verify generated pages are current
+        run: python3 field-notes/build.py --check
