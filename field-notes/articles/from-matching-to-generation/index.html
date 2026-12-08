@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <link href="../../../favicon.svg" rel="icon" type="image/svg+xml"/>
+  <link href="../../../favicon.png" rel="icon" type="image/png"/>
+  <link href="../../../favicon.png" rel="apple-touch-icon"/>
+  <title>From Matching to Generation: An Architectural Study of Modern Retrieval Systems - Field Notes - Maxwell J. Yin</title>
+  <meta content="An architectural study of modern retrieval systems, from dense matching and semantic identifiers to generative recommendation and production-oriented hybrid retrieval." name="description"/>
+  <link href="/assets/site-theme.css?v=20261202040853" rel="stylesheet"/>
+  <link href="../../blog.css?v=20261208160000" rel="stylesheet"/>
+  <link crossorigin="anonymous" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" rel="stylesheet"/>
+  <style>
+    .article-card .katex-display { margin: 24px 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+    .article-card .katex { font-size: 1.04em; }
+    .article-card .comparison-table { table-layout: fixed; width: 100%; }
+    .article-card .comparison-table th:first-child,
+    .article-card .comparison-table td:first-child { min-width: 0; }
+  </style>
+</head>
+<body data-page="field-notes">
+  <!-- Main Sticky Nav Shell -->
+  <nav aria-label="Primary navigation" class="top-nav" data-site-shell="subpage-nav"></nav>
+
+  <header>
+    <div class="header-inner">
+      <a class="article-back-link" href="../../index.html"><span aria-hidden="true">←</span> Field Notes</a>
+      <h1>From Matching to Generation: An Architectural Study of Modern Retrieval Systems</h1>
+      <p class="subtitle">Semantic identifiers, hybrid representations, and the evolving boundary between retrieval and ranking.</p>
+      <div class="hero-meta">
+        <span>December 2026</span>
+        <span>22 min read</span>
+        <span>4,851 words</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="content-wrap article-main">
+    <div class="article-layout">
+      <div>
+
+        <article class="article-card"><h2 id="introduction">1. Introduction</h2>
+<p>For much of the past decade, large-scale retrieval has been dominated by a remarkably consistent architectural pattern: learn a representation space, index the candidate corpus, and retrieve items through similarity search. From document retrieval to visual discovery, e-commerce search, and personalized recommendation, the underlying computation is often a variation of the same idea. A query and an item are independently mapped into a shared embedding space, where their relevance is approximated by a distance or similarity function.</p>
+<p>The success of this paradigm is not accidental. It provides a clean separation between representation learning and online computation, allowing large candidate collections to be searched under strict latency constraints.</p>
+<p>Generative retrieval introduces a different formulation. Instead of learning where an item resides in a continuous embedding space, a model learns how to produce an address that resolves to the item. Early research envisioned this approach as a way to absorb an external search index into the parameters of a neural network. Recent industrial systems, however, reveal a more nuanced development. Explicit catalog indexes remain important. Dense representations continue to play central roles. Ranking models reappear even in architectures designed to eliminate conventional retrieval cascades.</p>
+<p><strong>Generative retrieval is better understood as a redistribution of computation and supervision across the retrieval system.</strong> The central questions are architectural: what information should be encoded in an identifier, which representations should remain continuous, how much ranking intelligence should enter candidate generation, and which computations should occur during training, indexing, or online inference?</p>
+<p>This article traces the evolution from early neural indexing to recent production-oriented systems and examines the opportunities that emerge from their design choices. The focus is identifier-based retrieval in search and recommendation, rather than every application of generative models to discovery.</p>
+<h2 id="from-similarity-matching-to-identifier-generation">2. From Similarity Matching to Identifier Generation</h2>
+<figure><img alt="Three retrieval architectures" loading="lazy" src="../../assets/article-images/from-matching-to-generation/01-retrieval-architectures.svg"/><figcaption>Conceptual comparison of dense, generative, and hybrid retrieval. In the hybrid example, discrete predictions guide continuous refinement; the illustration is not a claim that all hybrid systems restrict ANN to a particular region.</figcaption></figure>
+<h3 id="the-structural-advantages-and-limitations-of-dense-retrieval">2.1 The structural advantages and limitations of dense retrieval</h3>
+<p>A conventional two-tower retriever approximates query-item relevance using independently computed representations:</p>
+<p><span class="math display">\[
+s(q,i)=f_\theta(q)^\top g_\phi(i).
+\]</span></p>
+<p>Because item representations are independent of the query, they can be computed offline. Online retrieval consists of encoding the query and searching a pre-built vector index.</p>
+<p>This decomposition is an excellent computational compromise. Its main limitation is not that dense embeddings lack semantic richness, but that relevance must ultimately be expressed through a comparatively restricted interaction function. A sophisticated query encoder may capture personalization, multiple interests, historical behavior, and contextual intent. Nevertheless, in a standard single-vector retriever, these signals are compressed into one representation before interacting with the item space.</p>
+<p>Contrastive training also relies on sampled negatives or approximations to a catalog-wide objective. The optimization problem is influenced by the quality of negative sampling, the geometry of the embedding space, and the distribution of observed interactions. Multi-interest representations, late interaction, hard-negative mining, and knowledge distillation can all be understood as attempts to relax these constraints while retaining efficient indexing.</p>
+<h3 id="differentiable-search-indexes">2.2 Differentiable search indexes</h3>
+<p>In 2022, <a href="https://arxiv.org/abs/2202.06991">Differentiable Search Index (DSI)</a> [1] proposed training a Transformer to directly predict document identifiers from textual queries. Rather than comparing explicit representations, the model learns a conditional distribution over document addresses. <a href="https://arxiv.org/abs/2206.02743">Neural Corpus Indexer (NCI)</a> [2] further explored structured identifiers, prefix-aware decoding, and synthetic query generation.</p>
+<p>These early approaches established retrieval as a sequence prediction problem. They also exposed a difficult systems problem: encoding a corpus into model parameters creates dependencies between catalog updates and model updates. Adding a document to an ANN index is relatively straightforward. Teaching a parametric retriever about a new document without damaging its existing capabilities is considerably less so. This distinction remains important in modern generative retrieval.</p>
+<h3 id="tiger-and-the-emergence-of-semantic-ids">2.3 TIGER and the emergence of Semantic IDs</h3>
+<p><a href="https://arxiv.org/abs/2305.05065">TIGER</a> [3], published in 2023, introduced a practical representation mechanism for generative recommendation. Rather than treating item identifiers as arbitrary labels, it constructs identifiers by quantizing item embeddings into sequences of discrete codewords.</p>
+<p>Consider an item embedding <span class="math inline">\(\mathbf{z}\)</span>. Residual quantization represents it approximately as a sum of codebook vectors:</p>
+<p><span class="math display">\[
+\mathbf{z}\approx\sum_{\ell=1}^{L}\mathbf{e}^{(\ell)}_{c_\ell}.
+\]</span></p>
+<p>The item can then be represented by a Semantic ID (SID):</p>
+<p><span class="math display">\[
+c(i)=(c_1,c_2,\ldots,c_L).
+\]</span></p>
+<p>A Transformer learns to predict these identifiers from historical user interactions. Related items can share parts of their identifiers, allowing supervision for one item to influence the prediction of another through shared token targets. With <span class="math inline">\(K\)</span> codes per level and <span class="math inline">\(L\)</span> levels, the theoretical address space contains <span class="math inline">\(K^L\)</span> combinations, without a separate output token for every item. Actual capacity depends on utilization, collisions, and catalog assignments. Some systems append collision-disambiguation codes; others intentionally resolve one SID to multiple items.</p>
+<p>TIGER shifted identifier generation from a largely memorization-oriented problem toward structured representation learning. This is the foundation for much subsequent industrial work.</p>
+<h2 id="the-tokenizer-is-a-learned-index">3. The Tokenizer Is a Learned Index</h2>
+<figure><img alt="Semantic tokenization as learned indexing" loading="lazy" src="../../assets/article-images/from-matching-to-generation/02-semantic-tokenization.svg"/><figcaption>An illustrative mapping from continuous embeddings to discrete prefixes. The topology created by the tokenizer influences the search process. Residual quantization does not, by itself, guarantee a semantically coherent coarse-to-fine hierarchy.</figcaption></figure>
+<p>A Semantic ID tokenizer is often presented as preprocessing: train an embedding model, apply residual quantization, and feed the resulting codes to a Transformer. This interpretation substantially understates its importance. The tokenizer defines the search space in which the generator operates. A poorly structured address can make otherwise relevant items difficult to reach, regardless of model capacity.</p>
+<h3 id="reconstruction-is-not-retrieval">3.1 Reconstruction is not retrieval</h3>
+<p>Residual quantization conventionally minimizes representation reconstruction error. An embedding space optimized for reconstruction, however, is not necessarily optimal for retrieval. Two products with similar visual appearances may satisfy different search intents, while products with different descriptions may be useful for the same query.</p>
+<p>Tmall’s <a href="https://arxiv.org/abs/2605.14434">CQ-SID</a> [8] addresses this issue using category constraints and query-item contrastive supervision. It learns search-aligned clusters rather than insisting on unique item addresses. The corresponding catalog mapping expands a generated code into candidate items.</p>
+<div class="table-container"><table class="data-table">
+<thead>
+<tr>
+<th>Tokenizer</th>
+<th>Semantic click hit rate, beam 1</th>
+<th>Beam 10</th>
+<th>Beam 100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RQ-VAE</td>
+<td>0.0598</td>
+<td>0.2579</td>
+<td>0.5199</td>
+</tr>
+<tr>
+<td>CQ-SID</td>
+<td>0.0758</td>
+<td>0.3161</td>
+<td>0.6181</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Source: CQ-SID, Table 1. These are same-beam comparisons, not necessarily equal resolved item counts.</em></p>
+<p>At beam 100, the relative improvement is 18.89%. The contrastive objective has not become obsolete: it now shapes the discrete vocabulary instead of directly defining the online similarity score. The important control in future comparisons is the resolved candidate budget, since two tokenizers can map the same number of generated codes to different numbers of items.</p>
+<h3 id="semantic-ids-as-an-optimization-target">3.2 Semantic IDs as an optimization target</h3>
+<p><a href="https://doi.org/10.1145/3770855.3817477">FORGE</a> [10], presented at KDD 2026, investigates semantic identifier construction and proxy metrics for evaluating tokenizers without repeatedly training complete generators. Such proxies matter because changes to the indexing space can otherwise require expensive retraining of the sequence model.</p>
+<p><a href="https://arxiv.org/abs/2610.28568">Evolving Semantic Indexes for Generative Retrieval</a> [12] makes this idea more concrete. A 1M-parameter proxy decoder guides evolutionary search over indexing programs targeting a 1B generator. The reported rank correlation on 21 programs in NQ320K is 0.90, while the proxy transfers less reliably when the training objective or entire pipeline changes. The lesson is not that a tiny generator can replace full evaluation, but that carefully validated proxies can make index optimization tractable.</p>
+<h3 id="the-geometry-of-a-discrete-search-space">3.3 The geometry of a discrete search space</h3>
+<p>Residual quantization provides progressively reconstructed representations, but reconstruction alone does not ensure that earlier codes capture the most useful semantic distinctions. Beam search makes this consequential: once all prefixes capable of reaching a relevant item have been pruned, later decoding cannot recover it under exact matching.</p>
+<p><a href="https://arxiv.org/abs/2612.01219">Structure Diffusion Quantization</a> [17], released in December 2026, studies hierarchy and optimization stability through graph diffusion. <a href="https://arxiv.org/abs/2611.16404">ReSID</a> [16] approaches the problem from a different angle: long-tail reachability across tokenization, decoding, and item matching. It combines parallel identifiers, modified beam search, and partial matching to recover candidates that exact identifier resolution would miss.</p>
+<p>These studies suggest a useful distinction: <strong>semantic similarity describes the relationship between items; reachability describes the relationship between an item and the search procedure used to retrieve it.</strong> A strong tokenizer should optimize both.</p>
+<h2 id="continuous-and-discrete-representations-are-complementary">4. Continuous and Discrete Representations Are Complementary</h2>
+<figure><img alt="COBRA and PinGER hybrid representations" loading="lazy" src="../../assets/article-images/from-matching-to-generation/03-hybrid-representations.svg"/><figcaption>Conceptual inference paths of COBRA and PinGER, based on their published architectures. Blue denotes continuous representations and green denotes discrete ones. The training masks and candidate fusion mechanics are omitted for clarity.</figcaption></figure>
+<p>It is tempting to frame the transition from dense to generative retrieval as a transition from continuous to discrete representations. Several recent systems suggest that this distinction is unnecessarily restrictive. Discrete representations provide compact addresses, compositional prediction targets, and structured candidate generation. Continuous representations preserve fine-grained information and support efficient geometric comparison. The two solve different problems.</p>
+<h3 id="cobra-generative-routing-followed-by-dense-refinement">4.1 COBRA: generative routing followed by dense refinement</h3>
+<p><a href="https://arxiv.org/abs/2503.02453">COBRA</a> [5] combines sparse semantic codes and continuous vectors in a cascaded generator. The predicted sparse code conditions the generation of a dense vector, and BeamFusion combines the generative search with nearest-neighbor scores.</p>
+<p>Conceptually, a hybrid retrieval distribution can be decomposed as:</p>
+<p><span class="math display">\[
+p(i\mid x)=\sum_c p(c\mid x)p(i\mid c,x).
+\]</span></p>
+<p>The discrete variable <span class="math inline">\(c\)</span> provides coarse guidance, while the conditional term distinguishes individual items. This equation is a conceptual interpretation, not the paper’s precise scoring formula.</p>
+<p>Unlike a conventional fixed query embedding, the refined representation can depend on the semantic path being explored. A broad request such as “minimalist workspace” might induce separate routes for furniture, lighting, organization, and decoration. Each route could receive a specialized continuous representation instead of forcing all interpretations to compete in one global vector. This example illustrates a possible application to search, not a reported COBRA experiment.</p>
+<p>The resulting design is neither a conventional dense retriever nor a purely discrete generator. Generation provides structured conditioning and dense matching provides fine-grained resolution. It offers a promising route for systems with mature vector indexes.</p>
+<h3 id="pinger-dense-histories-and-discrete-prediction-targets">4.2 PinGER: dense histories and discrete prediction targets</h3>
+<p>Pinterest’s <a href="https://arxiv.org/abs/2610.33435">PinGER</a> [13] explores hybridization on the input side. If every historical item requires several discrete tokens, a fixed context window holds fewer interactions than a one-embedding-per-item representation.</p>
+<p>PinGER interleaves dense and SID tokens during training and uses an asymmetric attention mask to prevent subsequent items from depending on historical SID positions directly. The dense history tokens fuse item features with SID information. At serving time, historical SID positions can be omitted while retaining the conditional prediction behavior; the next item’s output is still a discrete identifier.</p>
+<div class="table-container"><table class="data-table">
+<thead>
+<tr>
+<th>Model</th>
+<th>Training context tokens</th>
+<th>Serving history tokens</th>
+<th>Recall@100</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PinRec</td>
+<td>1,024</td>
+<td>1,024</td>
+<td>1.01%</td>
+</tr>
+<tr>
+<td>TIGER</td>
+<td>1,024</td>
+<td>1,024</td>
+<td>3.65%</td>
+</tr>
+<tr>
+<td>PinGER</td>
+<td>6,144</td>
+<td>1,024</td>
+<td>4.00%</td>
+</tr>
+<tr>
+<td>PinGER</td>
+<td>1,024</td>
+<td>170</td>
+<td>3.64%</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Source: PinGER, Table 2; beam width 100. Training and serving sequence lengths are distinct.</em></p>
+<p>At approximately matched recall, PinGER reads six times fewer serving history tokens. Its Related Pins deployment reports relative gains of 3.60% in fresh-Pin saves and 0.62% in overall saves. The reported 27% relative Recall@100 drop when SID fusion is removed further indicates that the compact dense token must retain task-relevant identifier information.</p>
+<p><strong>The optimal representation for conditioning a model need not be the optimal representation for supervising its predictions.</strong> This principle may prove useful well beyond recommendation.</p>
+<h2 id="rethinking-the-boundary-between-retrieval-and-ranking">5. Rethinking the Boundary Between Retrieval and Ranking</h2>
+<figure><img alt="Retrieval and ranking boundaries" loading="lazy" src="../../assets/article-images/from-matching-to-generation/04-retrieval-ranking.svg"/><figcaption>Simplified comparison of the conventional cascade, VARG’s generated candidate channel, and Shopify’s search serving path. These are local pipeline comparisons, not complete diagrams of the companies’ production stacks.</figcaption></figure>
+<p>Conventional pipelines allocate different responsibilities to successive stages. Retrieval prioritizes coverage and computational efficiency. Pre-ranking reduces the candidate set. Fine ranking incorporates expensive item features, interaction mechanisms, and product objectives. This separation is primarily a computational necessity. Generative retrieval creates an opportunity to move some downstream intelligence into candidate generation.</p>
+<h3 id="onerec-generating-recommendation-lists">5.1 OneRec: generating recommendation lists</h3>
+<p>Kuaishou’s <a href="https://arxiv.org/abs/2502.18965">OneRec</a> [4] represents an ambitious attempt to unify retrieval and ranking through session-level recommendation list generation and preference alignment. Its <a href="https://arxiv.org/abs/2506.13695">technical report</a> and <a href="https://arxiv.org/abs/2508.20900">OneRec-V2</a> extend this direction toward large-scale production use.</p>
+<p>The important shift is from treating retrieval as a collection of independent candidate scores to modeling recommendation sequences. Such a formulation creates an opportunity to capture interactions between recommended items, including redundancy, diversity, and contextual consistency. E-commerce search introduces additional complications: explicit relevance, dynamic inventory, and conversion value must coexist within a limited candidate budget.</p>
+<h3 id="varg-encoding-ranking-priors-into-item-addresses">5.2 VARG: encoding ranking priors into item addresses</h3>
+<p>Tmall’s <a href="https://arxiv.org/abs/2609.14493">VARG</a> [11] constructs an identifier with a semantic prefix and a value-ordered third token:</p>
+<p><span class="math display">\[
+c(i)=(s_1,s_2,r).
+\]</span></p>
+<p>The semantic prefix represents a related cluster; the final token supplies a locally ordered address influenced by historical behavioral value. In an illustrative cluster of three similar running shoes, for example, the leaf addresses could correspond to three different local value positions. The identifier is no longer purely semantic; it becomes an interface between relevance and downstream utility.</p>
+<p>VARG uses ordinal supervision and prefix-aware reinforcement learning, and reserves capacity for its generated candidates to enter the final ranker without conventional pre-ranking. Its 14-day A/B test on 20% of search traffic reports a 1.45% GMV increase. Daily incremental updates preserve existing addresses, exposing a fundamental tension: an identifier that captures changing business value must also remain stable enough for the generator to learn its meaning.</p>
+<h3 id="tsgr-explicit-value-prediction-alongside-generation">5.3 TSGR: explicit value prediction alongside generation</h3>
+<p><a href="https://arxiv.org/abs/2607.18796">TSGR</a> [9] introduces query-aware parallel Semantic IDs and a value-aware ranking module optimized jointly with the generator. Its reported production experiment improves GMV by 1.64%.</p>
+<p>The contrast is instructive: VARG emphasizes locally ordered addresses and alignment of generation, while TSGR additionally estimates candidate value with an explicit scoring component. Both suggest that retrieval and ranking are converging. Neither result establishes that a generative approach is universally superior to a strong dense-and-rank baseline; the comparisons are against each system’s own production architecture.</p>
+<h2 id="post-training-what-should-a-retriever-optimize">6. Post-Training: What Should a Retriever Optimize?</h2>
+<p>Supervised next-token prediction provides a convenient objective:</p>
+<p><span class="math display">\[
+\mathcal{L}_{\mathrm{SFT}}=-\sum_{\ell=1}^{L}\log p_\theta(c_\ell\mid x,c_{&lt;\ell}).
+\]</span></p>
+<p>The observed target item is usually only one member of a much larger set of acceptable retrieval results. A query may have hundreds of relevant products, although the user ultimately purchases only one. An unobserved interaction is not necessarily evidence of irrelevance. This motivates post-training based on relevance judgments, preference signals, and downstream utility.</p>
+<h3 id="reinforcement-learning-under-sparse-rewards">6.1 Reinforcement learning under sparse rewards</h3>
+<p>A generative retriever with a large address space faces a difficult exploration problem. During policy optimization, sampled identifiers may contain few or no positively rewarded items. Group-relative normalization then provides little useful learning signal when rewards are identical.</p>
+<p>CQ-SID’s expert-guided GRPO introduces observed positive examples into candidate groups. VARG’s Prefix-GRPO instead differentiates credit across identifier levels and combines behavioral, relevance, validity, and ranker signals. The output is a structured address with a known resolution mechanism, not an unrestricted natural language response. The structure of the output space should therefore influence credit assignment.</p>
+<h3 id="ranking-probability-is-not-ranking-utility">6.2 Ranking probability is not ranking utility</h3>
+<p>A central distinction is the difference between the probability of producing a code,</p>
+<p><span class="math display">\[
+p_\theta(c(i)\mid x),
+\]</span></p>
+<p>and the utility of retrieving its resolved item,</p>
+<p><span class="math display">\[
+U(i,x).
+\]</span></p>
+<p>The former is a learned distribution over identifiers. The latter may reflect relevance, engagement, conversion, freshness, and diversity. There is no general reason for these quantities to induce the same ordering, particularly when one code resolves to several items.</p>
+<p>This is why contemporary systems increasingly incorporate relevance judges, preference optimization, explicit ranking heads, or reward models. The goal is not simply to reproduce historical interactions, but to produce a candidate set that is more useful to the system consuming it. Historical behavior and learned rewards can carry exposure bias, so objective changes should be evaluated on relevance and coverage as well as engagement.</p>
+<h2 id="shopify-a-case-study-in-production-oriented-architecture">7. Shopify: A Case Study in Production-Oriented Architecture</h2>
+<p>The November 2026 paper <a href="https://arxiv.org/abs/2611.08804">Generative Search and Recommendation at Shopify</a> [15] brings several of these themes together. SID-LLM adapts a language model to a common Semantic ID vocabulary for product discovery. Catalog and interaction data support both search and recommendation objectives. The earlier study <a href="https://doi.org/10.1145/3705328.3759300">Semantic IDs for Joint Generative Search and Recommendation</a> [7] also explores shared identifiers across discovery tasks. This direction is related to <a href="https://arxiv.org/abs/2510.07784">PLUM</a> [6], which studies adaptation of pretrained language models to industrial recommendation.</p>
+<h3 id="shared-representation-does-not-imply-shared-optimization">7.1 Shared representation does not imply shared optimization</h3>
+<p>Search and recommendation can benefit from a common vocabulary and shared pretraining, but the conditional distributions differ. Search begins with explicit intent; recommendation often infers latent preferences. Shopify explores joint supervised fine-tuning and distillation from specialized teachers. A unified representation, shared backbone, and shared optimization objective are three separate choices rather than a single architectural commitment.</p>
+<h3 id="parallel-generation-and-lightweight-ranking">7.2 Parallel generation and lightweight ranking</h3>
+<p>For a three-token identifier, autoregressive decoding uses the chain-rule factorization:</p>
+<p><span class="math display">\[
+p(c\mid x)=p(c_1\mid x)p(c_2\mid x,c_1)p(c_3\mid x,c_1,c_2).
+\]</span></p>
+<p>Shopify’s multi-token prediction (MTP) approximates it using distributions conditioned on the request prefix:</p>
+<p><span class="math display">\[
+\widetilde{p}(c\mid x)=\prod_{\ell=1}^{3}p_\ell(c_\ell\mid x).
+\]</span></p>
+<p>This removes explicit sequential conditioning between codewords in exchange for a single backbone prefill. The catalog index restricts candidate combinations to valid addresses. The deployed search path then uses a 350M-parameter ranker to refine the resulting candidates.</p>
+<div class="table-container"><table class="data-table">
+<thead>
+<tr>
+<th>Architecture</th>
+<th>Beam width</th>
+<th>OneDCG@10</th>
+<th>Purchase Recall@10</th>
+<th>P95 latency</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Autoregressive</td>
+<td>100</td>
+<td>0.3083</td>
+<td>0.3246</td>
+<td>63.3 ms</td>
+</tr>
+<tr>
+<td>MTP</td>
+<td>250</td>
+<td>0.2811</td>
+<td>0.2840</td>
+<td>18.4 ms</td>
+</tr>
+<tr>
+<td>MTP + ranker</td>
+<td>250 → 100</td>
+<td>0.3365</td>
+<td>0.3450</td>
+<td>36.6 ms</td>
+</tr>
+</tbody>
+</table></div>
+<p><em>Source: Shopify SID-LLM, Tables 3 and 16. All quality arms return 100 products. The latency benchmark uses simulated production search traffic at 100 requests/s on one B200 3g.90gb partition. Quality and latency are measured separately.</em></p>
+<figure><img alt="Shopify quality versus serving latency" loading="lazy" src="../../assets/article-images/from-matching-to-generation/05-quality-latency.svg"/><figcaption>Original visualization of Shopify’s reported offline OneDCG@10 and P95 serving latency (Tables 3 and 16). The combined MTP-plus-ranker arm dominates the tested autoregressive arm on these two metrics; the figure does not establish a general Pareto frontier across models or workloads.</figcaption></figure>
+<p>Parallel generation alone is faster but less accurate. Enlarging the MTP beam from 100 to 250 barely changes the quality metrics. Adding a lightweight ranker improves the top-10 results beyond the autoregressive baseline while retaining a substantial latency advantage: approximately 42% lower P95 latency at the tested load.</p>
+<p>This is a compelling result because it changes the optimization question. The most expressive generative factorization is not necessarily the best allocation of an online computation budget. A cheaper generator can provide candidates, while a model with richer cross-candidate interactions performs fine-grained discrimination. The traditional retrieval-and-ranking decomposition reappears, but with a different candidate generation mechanism. Shopify’s recommendation serving path, in contrast, retains autoregressive generation.</p>
+<h2 id="the-external-index-has-not-disappeared">8. The External Index Has Not Disappeared</h2>
+<p>Early differentiable indexing research was motivated partly by the possibility of replacing conventional indexes with model parameters. Industrial generative retrieval reveals why external data structures remain valuable.</p>
+<h3 id="validity-and-constrained-decoding">8.1 Validity and constrained decoding</h3>
+<p>A tokenizer defines a combinatorial address space, but only some combinations resolve to eligible catalog items. Without constraints, a model can generate syntactically valid codes that do not match actual candidates.</p>
+<p>Trie-constrained decoding restricts expansion to valid prefixes. At scale, maintaining such constraints across beams and accelerator batches is a systems problem. Work such as <a href="https://doi.org/10.1145/3770855.3818506">Vectorizing the Trie</a> [14] studies accelerator-friendly constrained decoding. A generative system does not eliminate classical data structures; it creates new requirements for their integration with neural computation.</p>
+<h3 id="dynamic-catalogs-and-identifier-stability">8.2 Dynamic catalogs and identifier stability</h3>
+<p>A content platform continually adds, removes, and modifies items. A SID system must maintain consistency among the tokenizer and its codebooks, the model trained to generate identifiers, and the live catalog mapping that resolves identifiers to eligible candidates.</p>
+<p>Changing the tokenizer can alter the meaning of many identifiers simultaneously, invalidating relationships the generator has learned. VARG emphasizes stable assignments during incremental updates; Shopify rebuilds its catalog-resolution index from daily snapshots. A practical design should distinguish relatively stable semantic knowledge from rapidly changing inventory and eligibility. The granularity of the model-index interface changes, but the requirement to manage that interface remains.</p>
+<h2 id="comparing-the-emerging-architectures">9. Comparing the Emerging Architectures</h2>
+<div class="table-container"><table class="data-table comparison-table">
+<thead>
+<tr>
+<th>System</th>
+<th>Primary architectural contribution</th>
+<th>Key design decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DSI / NCI (2022)</td>
+<td>Parametric retrieval</td>
+<td>Generate document addresses</td>
+</tr>
+<tr>
+<td>TIGER (2023)</td>
+<td>Semantic tokenization</td>
+<td>Quantize item representations into structured IDs</td>
+</tr>
+<tr>
+<td>OneRec (2025)</td>
+<td>Recommendation pipeline</td>
+<td>Generate lists with preference alignment</td>
+</tr>
+<tr>
+<td>COBRA (2025)</td>
+<td>Representation space</td>
+<td>Generate discrete codes and continuous refinements</td>
+</tr>
+<tr>
+<td>PLUM (2025)</td>
+<td>Model adaptation</td>
+<td>Adapt pretrained language models to recommendation</td>
+</tr>
+<tr>
+<td>CQ-SID (2026)</td>
+<td>Index construction</td>
+<td>Learn query-aligned semantic clusters</td>
+</tr>
+<tr>
+<td>FORGE (2026)</td>
+<td>Tokenizer optimization</td>
+<td>Evaluate IDs independently of full generator training</td>
+</tr>
+<tr>
+<td>TSGR (2026)</td>
+<td>Retrieval-ranking integration</td>
+<td>Joint generation and explicit value scoring</td>
+</tr>
+<tr>
+<td>VARG (2026)</td>
+<td>Value-aware addressing</td>
+<td>Encode local ordering into identifiers</td>
+</tr>
+<tr>
+<td>PinGER (2026)</td>
+<td>Sequence computation</td>
+<td>Separate dense conditioning from discrete targets</td>
+</tr>
+<tr>
+<td>Shopify SID-LLM (2026)</td>
+<td>Unified discovery and serving</td>
+<td>Shared vocabulary, parallel generation, ranking</td>
+</tr>
+<tr>
+<td>ReSID / SDQ (2026)</td>
+<td>Reachability and quantization</td>
+<td>Improve decoding recovery and semantic structure</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reported online improvements cannot be compared directly across these systems: candidate pools, production baselines, traffic distributions, and optimization targets differ. A more useful comparison is which part of the architecture each system changes. Three patterns recur: representation learning incorporates downstream retrieval objectives; candidate generation incorporates utility; and online computation is deliberately distributed across neural components and external data structures.</p>
+<h2 id="where-the-most-valuable-research-opportunities-lie">10. Where the Most Valuable Research Opportunities Lie</h2>
+<figure><img alt="Five research directions for generative retrieval" loading="lazy" src="../../assets/article-images/from-matching-to-generation/06-research-landscape.svg"/><figcaption>A proposed research landscape synthesizing the reviewed literature. These directions are architectural hypotheses and open questions, not claims of experimentally established superiority.</figcaption></figure>
+<h3 id="retrieval-aware-tokenization">10.1 Retrieval-aware tokenization</h3>
+<p>An ideal tokenizer would consider semantic alignment, behavioral similarity, utilization, address stability, and the likelihood that relevant items remain reachable under a finite decoding budget. These objectives can conflict: compact clusters may reduce diversity, while value-dependent codes may be sensitive to shifts in demand.</p>
+<p>A useful experiment would compare content-only RQ, contrastive RQ, parallel codes, and learned index programs while holding the generator, training budget, and resolved candidate budget fixed. Alongside recall, measure per-prefix entropy, code utilization, collision rates, and the fraction of target items whose reachable prefixes survive each decoding step. Validate proxy metrics on unseen tokenizer families before using them to guide large-scale experiments.</p>
+<h3 id="adaptive-discrete-continuous-retrieval">10.2 Adaptive discrete-continuous retrieval</h3>
+<p>Generation can serve as a routing mechanism instead of resolving every item completely. A model could predict multiple semantic regions, then generate a region-conditioned query vector for each. Narrow requests might need only a few routes; broad discovery requests might benefit from exploring more regions.</p>
+<p>The main challenge is learning when to expand the discrete search space and when to spend computation on continuous refinement. Compare this design against multi-vector dense retrieval, pure SID generation, and a fixed hybrid under equal candidate and latency budgets. Evaluate whether gains come from the generator, the additional dense vectors, or simply the extra compute. Region-restricted versus global ANN is a particularly useful ablation.</p>
+<h3 id="retrieval-under-explicit-computation-budgets">10.3 Retrieval under explicit computation budgets</h3>
+<p>Queries vary enormously in ambiguity, candidate density, and retrieval difficulty. A natural extension is to formulate retrieval as a budget-constrained decision problem:</p>
+<p><span class="math display">\[
+\max_{\pi}\;\mathbb{E}_{x,C\sim\pi(\cdot\mid x)}[U(C,x)]
+\quad\text{subject to}\quad
+\mathbb{E}_{x,C}[\mathrm{Cost}(C,x)]\leq B.
+\]</span></p>
+<p>Here <span class="math inline">\(C\)</span> is a candidate set, <span class="math inline">\(\pi\)</span> is a retrieval policy, and <span class="math inline">\(B\)</span> is an online compute budget. An expected-cost constraint alone is insufficient for a latency-sensitive service; a deployment-oriented evaluation should additionally enforce tail-latency targets.</p>
+<p>Adaptive beam widths, early termination, variable-depth addresses, parallel generation, and selective dense refinement are possible mechanisms. The evaluation should measure candidate utility versus end-to-end latency, accelerator utilization, throughput, and P95/P99 behavior under realistic traffic. The objective is to optimize the entire serving policy, not simply the next-token model.</p>
+<h3 id="set-level-and-hierarchy-aware-alignment">10.4 Set-level and hierarchy-aware alignment</h3>
+<p>Item-level token probabilities do not explicitly account for redundancy between candidates. A beam can contain many plausible identifiers while collectively covering only one interpretation of a request. Prefix diversity and hierarchical credit assignment suggest that alignment should operate at several levels: semantic regions should cover interpretations, items within each region should be ordered by contextual utility, and the whole set should satisfy downstream coverage, freshness, and diversity requirements.</p>
+<p>A useful starting point is to measure marginal candidate utility rather than rewarding each item independently. For a candidate set <span class="math inline">\(C\)</span>, a diversity-aware reward can combine relevance, coverage, and a redundancy penalty. Compare this with item-level GRPO and heuristic diversity-aware decoding. In addition to next-item recall, measure multi-intent relevance, long-tail coverage, and final-ranker outcomes. Retrieval is arguably closer to structured set generation than repeated next-item prediction.</p>
+<h3 id="continual-learning-and-semantic-index-evolution">10.5 Continual learning and semantic index evolution</h3>
+<p>An industrial system should preserve stable addresses while adapting to new items, changing preferences, and emerging categories. Potential approaches include hierarchical versioning, frozen semantic prefixes with adaptable leaves, continual distillation, and controlled migration between tokenizer versions.</p>
+<p>A temporal evaluation would freeze the training cutoff, replay subsequent catalog additions and removals, and track new-item recall, existing-item retention, invalid output rates, address churn, update cost, and serving consistency. This would distinguish a strong static benchmark result from a genuinely maintainable retrieval system.</p>
+<p>A retrieval architecture is not fully characterized by how well it searches a fixed snapshot. It must also be characterized by how gracefully it accommodates change.</p>
+<h2 id="conclusion">11. Conclusion</h2>
+<p>Generative retrieval has gradually moved away from the original vision of a single neural network replacing an entire search index. Recent industrial systems reveal a richer architectural landscape. Dense representations preserve information. Semantic identifiers provide structured prediction spaces. Generative models enable conditional routing and flexible behavioral modeling. Explicit indexes maintain catalog validity and freshness. Lightweight ranking components recover fine-grained discrimination.</p>
+<p>The boundary between these components is becoming increasingly flexible. The long-term opportunity is not simply to replace nearest-neighbor search with token generation. It is to design retrieval systems in which representation learning, candidate generation, preference optimization, and online computation are optimized together.</p>
+<p>In this sense, the transition from matching to generation is not the end of traditional retrieval. <strong>It is an opportunity to reconsider which parts of retrieval should be learned, which should be indexed, and which should be computed at request time.</strong></p>
+<hr />
+<h2 id="selected-references">Selected References</h2>
+<ol type="1">
+<li>Tay et al. (2022). <a href="https://arxiv.org/abs/2202.06991">Transformer Memory as a Differentiable Search Index</a>. NeurIPS.</li>
+<li>Wang et al. (2022). <a href="https://arxiv.org/abs/2206.02743">A Neural Corpus Indexer for Document Retrieval</a>.</li>
+<li>Rajput et al. (2023). <a href="https://arxiv.org/abs/2305.05065">Recommender Systems with Generative Retrieval</a>. NeurIPS.</li>
+<li><a href="https://arxiv.org/abs/2502.18965">OneRec: Unifying Retrieve and Rank with Generative Recommender and Preference Alignment</a>. 2025.</li>
+<li>Yang et al. (2025). <a href="https://arxiv.org/abs/2503.02453">Sparse Meets Dense: Unified Generative Recommendations with Cascaded Sparse-Dense Representations</a>.</li>
+<li><a href="https://arxiv.org/abs/2510.07784">PLUM: Adapting Pre-trained Language Models for Industrial-scale Generative Recommendations</a>. 2025.</li>
+<li><a href="https://doi.org/10.1145/3705328.3759300">Semantic IDs for Joint Generative Search and Recommendation</a>. 2025.</li>
+<li>Zhu et al. (2026). <a href="https://arxiv.org/abs/2605.14434">Efficient Generative Retrieval for E-commerce Search with Semantic Cluster IDs and Expert-Guided RL</a>. CIKM. <a href="https://doi.org/10.1145/3799682.3840110">Proceedings DOI</a>.</li>
+<li>Zhan et al. (2026). <a href="https://arxiv.org/abs/2607.18796">TSGR: Taobao Search Generative Retrieval</a>.</li>
+<li><a href="https://doi.org/10.1145/3770855.3817477">FORGE: Forming Semantic Identifiers for Generative Retrieval in Industrial Datasets</a>. KDD 2026.</li>
+<li>Chu et al. (2026). <a href="https://arxiv.org/abs/2609.14493">VARG: Value-Aware and Ranking-Aligned Generative Retrieval for Dynamic E-commerce Search</a>.</li>
+<li>Nian et al. (2026). <a href="https://arxiv.org/abs/2610.28568">Evolving Semantic Indexes for Generative Retrieval</a>.</li>
+<li>Li et al. (2026). <a href="https://arxiv.org/abs/2610.33435">PinGER: Token-Efficient Generative Retrieval with Semantic IDs</a>.</li>
+<li><a href="https://doi.org/10.1145/3770855.3818506">Vectorizing the Trie: Efficient Constrained Decoding for LLM-based Generative Retrieval on Accelerators</a>. KDD 2026.</li>
+<li>Kangaspunta et al. (2026). <a href="https://arxiv.org/abs/2611.08804">Generative Search and Recommendation at Shopify</a>.</li>
+<li>Zou et al. (2026). <a href="https://arxiv.org/abs/2611.16404">ReSID: Rethinking Long-Tail Retrieval in Generative Recommendation through Item Reachability</a>.</li>
+<li>Xu et al. (2026). <a href="https://arxiv.org/abs/2612.01219">Structure Diffusion Quantization: Learning Stable Coarse-to-Fine Semantic IDs for Generative Recommendation</a>.</li>
+</ol>
+<p><em>Scope: a selective architectural study of publicly available research through early December 2026. Online results are those reported by the original authors, not independently replicated. Conceptual figures and proposed experiments are original synthesis.</em></p>
+</article>
+      </div>
+
+      <aside class="meta-card" aria-label="Table of contents">
+        <ul class="toc"><li><a href="#introduction">1. Introduction</a></li><li><a href="#from-similarity-matching-to-identifier-generation">2. From Similarity Matching to Identifier Generation</a></li><li class="toc-sub"><a href="#the-structural-advantages-and-limitations-of-dense-retrieval">2.1 The structural advantages and limitations of dense retrieval</a></li><li class="toc-sub"><a href="#differentiable-search-indexes">2.2 Differentiable search indexes</a></li><li class="toc-sub"><a href="#tiger-and-the-emergence-of-semantic-ids">2.3 TIGER and the emergence of Semantic IDs</a></li><li><a href="#the-tokenizer-is-a-learned-index">3. The Tokenizer Is a Learned Index</a></li><li class="toc-sub"><a href="#reconstruction-is-not-retrieval">3.1 Reconstruction is not retrieval</a></li><li class="toc-sub"><a href="#semantic-ids-as-an-optimization-target">3.2 Semantic IDs as an optimization target</a></li><li class="toc-sub"><a href="#the-geometry-of-a-discrete-search-space">3.3 The geometry of a discrete search space</a></li><li><a href="#continuous-and-discrete-representations-are-complementary">4. Continuous and Discrete Representations Are Complementary</a></li><li class="toc-sub"><a href="#cobra-generative-routing-followed-by-dense-refinement">4.1 COBRA: generative routing followed by dense refinement</a></li><li class="toc-sub"><a href="#pinger-dense-histories-and-discrete-prediction-targets">4.2 PinGER: dense histories and discrete prediction targets</a></li><li><a href="#rethinking-the-boundary-between-retrieval-and-ranking">5. Rethinking the Boundary Between Retrieval and Ranking</a></li><li class="toc-sub"><a href="#onerec-generating-recommendation-lists">5.1 OneRec: generating recommendation lists</a></li><li class="toc-sub"><a href="#varg-encoding-ranking-priors-into-item-addresses">5.2 VARG: encoding ranking priors into item addresses</a></li><li class="toc-sub"><a href="#tsgr-explicit-value-prediction-alongside-generation">5.3 TSGR: explicit value prediction alongside generation</a></li><li><a href="#post-training-what-should-a-retriever-optimize">6. Post-Training: What Should a Retriever Optimize?</a></li><li class="toc-sub"><a href="#reinforcement-learning-under-sparse-rewards">6.1 Reinforcement learning under sparse rewards</a></li><li class="toc-sub"><a href="#ranking-probability-is-not-ranking-utility">6.2 Ranking probability is not ranking utility</a></li><li><a href="#shopify-a-case-study-in-production-oriented-architecture">7. Shopify: A Case Study in Production-Oriented Architecture</a></li><li class="toc-sub"><a href="#shared-representation-does-not-imply-shared-optimization">7.1 Shared representation does not imply shared optimization</a></li><li class="toc-sub"><a href="#parallel-generation-and-lightweight-ranking">7.2 Parallel generation and lightweight ranking</a></li><li><a href="#the-external-index-has-not-disappeared">8. The External Index Has Not Disappeared</a></li><li class="toc-sub"><a href="#validity-and-constrained-decoding">8.1 Validity and constrained decoding</a></li><li class="toc-sub"><a href="#dynamic-catalogs-and-identifier-stability">8.2 Dynamic catalogs and identifier stability</a></li><li><a href="#comparing-the-emerging-architectures">9. Comparing the Emerging Architectures</a></li><li><a href="#where-the-most-valuable-research-opportunities-lie">10. Where the Most Valuable Research Opportunities Lie</a></li><li class="toc-sub"><a href="#retrieval-aware-tokenization">10.1 Retrieval-aware tokenization</a></li><li class="toc-sub"><a href="#adaptive-discrete-continuous-retrieval">10.2 Adaptive discrete-continuous retrieval</a></li><li class="toc-sub"><a href="#retrieval-under-explicit-computation-budgets">10.3 Retrieval under explicit computation budgets</a></li><li class="toc-sub"><a href="#set-level-and-hierarchy-aware-alignment">10.4 Set-level and hierarchy-aware alignment</a></li><li class="toc-sub"><a href="#continual-learning-and-semantic-index-evolution">10.5 Continual learning and semantic index evolution</a></li><li><a href="#conclusion">11. Conclusion</a></li><li><a href="#selected-references">Selected References</a></li></ul>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="footer-inner" data-site-shell="footer"></footer>
+  <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+  <script>
+    window.addEventListener('DOMContentLoaded', function () {
+      if (!window.renderMathInElement) return;
+      renderMathInElement(document.querySelector('.article-card'), {
+        delimiters: [
+          { left: '\\[', right: '\\]', display: true },
+          { left: '\\(', right: '\\)', display: false }
+        ],
+        throwOnError: false
+      });
+    });
+  </script>
+  <script src="../../../assets/site-shell.js?v=20261202040853"></script>
+</body></html>
