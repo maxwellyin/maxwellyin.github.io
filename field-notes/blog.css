@@ -182,16 +182,6 @@ header h1 {
   align-items: start;
 }
 
-.article-tags {
-  margin: 0 0 20px;
-}
-
-.article-tags .tag {
-  font-size: 0.78rem !important;
-  font-weight: 600 !important;
-  padding: 4px 10px !important;
-}
-
 .article-card {
   padding: 28px 30px;
 }
