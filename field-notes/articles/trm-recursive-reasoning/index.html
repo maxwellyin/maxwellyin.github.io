@@ -98,8 +98,7 @@
 <td>Explicit objective: converge to a stable solution</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>ht+1 = fθ(ht, xt) For a classical RNN: The primary goal is to remember the past and predict the future, allowing the hidden state to evolve continuously over time. (zt+1, yt+1) = fθ(x, zt, yt) For TRM / HRM: The input x is fixed, while the latent state z and output y are iteratively updated until convergence to a stable point. The objective is recursive reasoning, not temporal modeling. In summary: RNNs learn temporal evolution TRM learns step-by-step reasoning until a good solution is found</p>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-04-image-01.jpeg"/></figure>
@@ -126,8 +125,7 @@
 <td>$1.68</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Data source: ARC-AGI Official Leaderboard (https://arcprize.org/leaderboard) The results show that, under identical evaluation conditions, TRM significantly outperforms HRM on both ARC-AGI subtasks. The performance gap is particularly pronounced on the more challenging ARC-AGI-2, where TRM achieves more than a threefold improvement over HRM. Notably, TRM attains these results using a small-scale network with approximately 7M parameters, yet still achieves strong absolute scores. This demonstrates the effectiveness of its recursive reasoning mechanism and highlights its ability to generalize across diverse reasoning tasks despite limited model capacity.</p>
 <h2 id="reproduction-experiments-and-result-analysis">Reproduction Experiments and Result Analysis</h2>
 <p>This section presents our reproduction experiments and corresponding analysis for TRM. We conduct full reproductions on four representative tasks—Sudoku, Maze, ARC-AGI-1, and ARC- AGI-2—and compare our results with those reported in the original paper as well as with third- party results from the ARC-AGI Official Leaderboard. The comparative results are summarized below.</p>
@@ -146,8 +144,7 @@
 <td>74.5</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-05-image-01.png"/></figure>
 <figure>
@@ -171,8 +168,7 @@
 <td>55.0</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-06-image-02.png"/></figure>
 <figure>
@@ -193,8 +189,7 @@
 <td>55.0</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Under the same training configuration, a single reproduction run achieves a test accuracy of 0.750, slightly exceeding the 0.747 reported in the original paper. The training and test curves indicate a significantly more stable convergence process: • Training accuracy steadily increases to approximately 0.8 and then remains stable, without large oscillations. • Test accuracy exhibits a smooth upward trend and stabilizes in the 0.74–0.75 range after convergence, without noticeable degradation. These observations demonstrate that the attention-based architecture provides superior stability and generalization in recursive reasoning, effectively mitigating the overfitting behavior observed in the MLP-based variant. Overall, these results indicate that attention-based TRM is both more efficient and more robust on Sudoku-Extreme, validating the effectiveness of combining recursive computation with attention mechanisms.</p>
 <h3 id="arc-1">ARC-1</h3>
 <p>We reproduced the TRM model on the official ARC-AGI-1 benchmark and compared our results with those reported in the original paper as well as with scores from the official leaderboard. </p>
@@ -222,8 +217,7 @@
 <td>32.0</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-07-image-02.png"/></figure>
 <figure>
@@ -256,8 +250,7 @@
 <td>2.0</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-08-image-01.png"/></figure>
 <figure>

@@ -55,7 +55,7 @@ c(i)=(c_1,c_2,\ldots,c_L).
 <h3 id="reconstruction-is-not-retrieval">3.1 Reconstruction is not retrieval</h3>
 <p>Residual quantization conventionally minimizes representation reconstruction error. An embedding space optimized for reconstruction, however, is not necessarily optimal for retrieval. Two products with similar visual appearances may satisfy different search intents, while products with different descriptions may be useful for the same query.</p>
 <p>Tmall’s <a href="https://arxiv.org/abs/2605.14434">CQ-SID</a> [8] addresses this issue using category constraints and query-item contrastive supervision. It learns search-aligned clusters rather than insisting on unique item addresses. The corresponding catalog mapping expands a generated code into candidate items.</p>
-<div class="table-container"><table class="data-table">
+<table class="data-table">
 <thead>
 <tr>
 <th>Tokenizer</th>
@@ -78,7 +78,7 @@ c(i)=(c_1,c_2,\ldots,c_L).
 <td>0.6181</td>
 </tr>
 </tbody>
-</table></div>
+</table>
 <p><em>Source: CQ-SID, Table 1. These are same-beam comparisons, not necessarily equal resolved item counts.</em></p>
 <p>At beam 100, the relative improvement is 18.89%. The contrastive objective has not become obsolete: it now shapes the discrete vocabulary instead of directly defining the online similarity score. The important control in future comparisons is the resolved candidate budget, since two tokenizers can map the same number of generated codes to different numbers of items.</p>
 <h3 id="semantic-ids-as-an-optimization-target">3.2 Semantic IDs as an optimization target</h3>
@@ -103,7 +103,7 @@ p(i\mid x)=\sum_c p(c\mid x)p(i\mid c,x).
 <h3 id="pinger-dense-histories-and-discrete-prediction-targets">4.2 PinGER: dense histories and discrete prediction targets</h3>
 <p>Pinterest’s <a href="https://arxiv.org/abs/2610.33435">PinGER</a> [13] explores hybridization on the input side. If every historical item requires several discrete tokens, a fixed context window holds fewer interactions than a one-embedding-per-item representation.</p>
 <p>PinGER interleaves dense and SID tokens during training and uses an asymmetric attention mask to prevent subsequent items from depending on historical SID positions directly. The dense history tokens fuse item features with SID information. At serving time, historical SID positions can be omitted while retaining the conditional prediction behavior; the next item’s output is still a discrete identifier.</p>
-<div class="table-container"><table class="data-table">
+<table class="data-table">
 <thead>
 <tr>
 <th>Model</th>
@@ -138,7 +138,7 @@ p(i\mid x)=\sum_c p(c\mid x)p(i\mid c,x).
 <td>3.64%</td>
 </tr>
 </tbody>
-</table></div>
+</table>
 <p><em>Source: PinGER, Table 2; beam width 100. Training and serving sequence lengths are distinct.</em></p>
 <p>At approximately matched recall, PinGER reads six times fewer serving history tokens. Its Related Pins deployment reports relative gains of 3.60% in fresh-Pin saves and 0.62% in overall saves. The reported 27% relative Recall@100 drop when SID fusion is removed further indicates that the compact dense token must retain task-relevant identifier information.</p>
 <p><strong>The optimal representation for conditioning a model need not be the optimal representation for supervising its predictions.</strong> This principle may prove useful well beyond recommendation.</p>
@@ -192,7 +192,7 @@ p(c\mid x)=p(c_1\mid x)p(c_2\mid x,c_1)p(c_3\mid x,c_1,c_2).
 \widetilde{p}(c\mid x)=\prod_{\ell=1}^{3}p_\ell(c_\ell\mid x).
 \]</span></p>
 <p>This removes explicit sequential conditioning between codewords in exchange for a single backbone prefill. The catalog index restricts candidate combinations to valid addresses. The deployed search path then uses a 350M-parameter ranker to refine the resulting candidates.</p>
-<div class="table-container"><table class="data-table">
+<table class="data-table">
 <thead>
 <tr>
 <th>Architecture</th>
@@ -225,7 +225,7 @@ p(c\mid x)=p(c_1\mid x)p(c_2\mid x,c_1)p(c_3\mid x,c_1,c_2).
 <td>36.6 ms</td>
 </tr>
 </tbody>
-</table></div>
+</table>
 <p><em>Source: Shopify SID-LLM, Tables 3 and 16. All quality arms return 100 products. The latency benchmark uses simulated production search traffic at 100 requests/s on one B200 3g.90gb partition. Quality and latency are measured separately.</em></p>
 <figure><img alt="Shopify quality versus serving latency" loading="lazy" src="../../assets/article-images/from-matching-to-generation/05-quality-latency.svg"/><figcaption>Original visualization of Shopify’s reported offline OneDCG@10 and P95 serving latency (Tables 3 and 16). The combined MTP-plus-ranker arm dominates the tested autoregressive arm on these two metrics; the figure does not establish a general Pareto frontier across models or workloads.</figcaption></figure>
 <p>Parallel generation alone is faster but less accurate. Enlarging the MTP beam from 100 to 250 barely changes the quality metrics. Adding a lightweight ranker improves the top-10 results beyond the autoregressive baseline while retaining a substantial latency advantage: approximately 42% lower P95 latency at the tested load.</p>
@@ -239,7 +239,7 @@ p(c\mid x)=p(c_1\mid x)p(c_2\mid x,c_1)p(c_3\mid x,c_1,c_2).
 <p>A content platform continually adds, removes, and modifies items. A SID system must maintain consistency among the tokenizer and its codebooks, the model trained to generate identifiers, and the live catalog mapping that resolves identifiers to eligible candidates.</p>
 <p>Changing the tokenizer can alter the meaning of many identifiers simultaneously, invalidating relationships the generator has learned. VARG emphasizes stable assignments during incremental updates; Shopify rebuilds its catalog-resolution index from daily snapshots. A practical design should distinguish relatively stable semantic knowledge from rapidly changing inventory and eligibility. The granularity of the model-index interface changes, but the requirement to manage that interface remains.</p>
 <h2 id="comparing-the-emerging-architectures">9. Comparing the Emerging Architectures</h2>
-<div class="table-container"><table class="data-table comparison-table">
+<table class="data-table comparison-table">
 <thead>
 <tr>
 <th>System</th>
@@ -309,7 +309,7 @@ p(c\mid x)=p(c_1\mid x)p(c_2\mid x,c_1)p(c_3\mid x,c_1,c_2).
 <td>Improve decoding recovery and semantic structure</td>
 </tr>
 </tbody>
-</table></div>
+</table>
 <p>Reported online improvements cannot be compared directly across these systems: candidate pools, production baselines, traffic distributions, and optimization targets differ. A more useful comparison is which part of the architecture each system changes. Three patterns recur: representation learning incorporates downstream retrieval objectives; candidate generation incorporates utility; and online computation is deliberately distributed across neural components and external data structures.</p>
 <h2 id="where-the-most-valuable-research-opportunities-lie">10. Where the Most Valuable Research Opportunities Lie</h2>
 <figure><img alt="Five research directions for generative retrieval" loading="lazy" src="../../assets/article-images/from-matching-to-generation/06-research-landscape.svg"/><figcaption>A proposed research landscape synthesizing the reviewed literature. These directions are architectural hypotheses and open questions, not claims of experimentally established superiority.</figcaption></figure>

@@ -158,7 +158,29 @@ def markdown_to_html(md: str, meta: dict[str, object], source: Path) -> str:
         flags=re.S,
     )
 
-    out = out.replace("<table>", '<div class="table-container"><table class="data-table">')
+    return out
+
+
+def normalize_html(out: str, meta: dict[str, object]) -> str:
+    """Apply the shared structure and asset rules to any article fragment.
+
+    Sources may be Markdown or hand-written HTML; both end up wrapped in the
+    same table container and share the same image handling.
+    """
+    out = re.sub(
+        r'<div class="table-container">\s*(<table\b.*?</table>)\s*</div>',
+        r"\1",
+        out,
+        flags=re.S,
+    )
+
+    def open_table(match: re.Match[str]) -> str:
+        attrs = match.group(1)
+        if not re.search(r'class="[^"]*\bdata-table\b', attrs):
+            attrs = ' class="data-table"' + attrs
+        return '<div class="table-container"><table%s>' % attrs
+
+    out = re.sub(r"<table\b([^>]*)>", open_table, out)
     out = out.replace("</table>", "</table></div>")
     out = re.sub(r"<colgroup>.*?</colgroup>\s*", "", out, flags=re.S)
     out = re.sub(r'\s+style="text-align: [^"]*"', "", out)
@@ -289,6 +311,7 @@ def collect() -> list[tuple[str, dict[str, object], str]]:
 
         if source.suffix.lower() == ".md":
             body = markdown_to_html(body, meta, source)
+        body = normalize_html(body, meta)
         apply_defaults(source.stem, meta, body)
         validate_body(source.stem, body)
         entries.append((source.stem, meta, body))

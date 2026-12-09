@@ -97,8 +97,7 @@
 <td>Redesigning the input paradigm to unify textual and visual semantic</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Experimental results show that, at a compression ratio of 10×, text reconstruction accuracy can still reach 97%, and even at 20× compression, the core semantic content is largely</p>
 <p>preserved. These findings demonstrate that the visual channel can carry complete semantic information with only a small number of tokens, validating the feasibility of “vision replacing text.” More importantly, DeepEncoder appears to learn an abstraction capability akin to how humans rapidly skim documents: integrating high-level semantics and abstract concepts under limited perceptual bandwidth. As a result, DeepSeek-OCR not only substantially improves input efficiency, but also achieves a natural unification of text and image representations at the representational level, offering a new paradigm for long-context modeling and multimodal integration.</p>
 <h2 id="glyph-from-visual-compression-to-general-purpose-long-context-understanding">Glyph: From Visual Compression to General-Purpose Long-Context Understanding</h2>
@@ -141,8 +140,7 @@
 <td>Logical coherence; cross-sentence reasoning and commonsense consistency</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <h3 id="mrcr">MRCR</h3>
 <p>Qwen natively supports only a 32K-token context. In our reproduction, we extended its context length to 131K using YaRN-based RoPE scaling. In addition, the MRCR benchmark inserts a unique random string into each input sample to verify whether the model strictly follows instructions rather than directly outputting memorized answers. Because Qwen was unable to reliably reproduce this random string in practice, we relaxed (i.e., removed) this constraint when reporting its performance, in order to ensure comparability of the evaluation results. Under this extremely long-context, multi-needle retrieval setting, Qwen exhibits pronounced degradation, displaying a typical failure of long-range attention. In contrast, Glyph maintains substantially better retrieval stability. Notably, the reproduced results for Qwen are significantly lower than those reported in the original paper, suggesting that the original evaluation may have relied on specialized prompt templates, temperature tuning, or context truncation strategies. Conversely, the average performance of Glyph in our reproduction substantially exceeds the numbers reported in the original work, indicating that the paper may have been based on an earlier model version or insufficiently tuned experimental settings.</p>
 <figure>
@@ -180,8 +178,7 @@
 <td>Aggregation under non-uniform frequencies; realistic frequency modeling</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <h3 id="token-consumption-comparison">Token Consumption Comparison</h3>
 <p>Overall, Glyph consumes only approximately one-half to one-third of the tokens used by Qwen-3-8B across all benchmarks, while maintaining—or even surpassing—the latter in task performance. This result demonstrates that, by introducing visual token representations, Glyph achieves efficient compression and modeling of ultra-long textual inputs, significantly improving inference efficiency without sacrificing semantic fidelity. Notably, on the RULER benchmark, Glyph’s advantage is further amplified due to the combined effect of extremely long inputs and very short outputs. In this setting, the number of completion tokens required by Glyph is reduced by a factor of 5–6 compared to Qwen-3-8B, reflecting systematic improvements in high-context compression, instruction adherence, and generation stability. This behavior is not an outlier, but rather a natural consequence of Glyph’s architectural advantages under extreme long-context conditions. </p>
 <div class="table-container"><table class="data-table"><thead>
@@ -271,8 +268,7 @@
 <td>↓ 56.7 % (≈ 2.31×)</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <h3 id="throughput-comparison">Throughput Comparison</h3>
 <div class="table-container"><table class="data-table"><thead>
 <tr>
@@ -341,8 +337,7 @@
 <td>1.2x</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>Note: All experiments were conducted on identical hardware consisting of 4 × NVIDIA H100 (80 GB) GPUs under the same runtime environment. Throughput values are averaged over 10 real samples and reported in tokens per second. Glyph (image input) refers to directly feeding pre-rendered images into the model, while Glyph (text rendering input) denotes first rendering text into images and then feeding them into the model. Qwen3-8B is evaluated using its standard text input interface. For the prefill stage, input sizes correspond to token lengths ranging from 1k to 128k; for the decode stage, the output length is fixed at 256 tokens.</p>
 <p>We evaluated the throughput of Glyph and Qwen3-8B across different input lengths, with the results summarized in the table. Based on these results, the following observations can be made: • Prefill-stage performance is strongly correlated with input length. Glyph’s prefill throughput plateaus beyond 8k tokens, whereas Qwen3-8B continues to scale noticeably with increasing context length. This indicates that text-based models exhibit better scalability during the prefill stage, while Glyph’s bottleneck primarily stems from visual feature encoding and image input bandwidth. • Rendering overhead is only significant for short contexts. Compared to Glyph (image input), Glyph (text rendering input) shows slightly lower throughput in the 1–2k range; however, as context length increases, the gap gradually shrinks to within 1%. This suggests that, in long- sequence scenarios, performance bottlenecks are dominated by model computation rather than the rendering process itself. • Decode-stage performance is comparable. When the output length is fixed at 256 tokens, Glyph achieves throughput similar to Qwen3-8B, with differences of only around 1.2×. This implies that generation efficiency is largely determined by decoder architecture and parallelization strategies, and is relatively insensitive to the input modality. Overall, while Glyph achieves decoding efficiency comparable to text-based models, it exhibits a clear throughput bottleneck during the prefill stage, primarily due to the computational and data-transfer overhead of the visual frontend.</p>
 <h3 id="lm-harness-performance-comparison">LM Harness Performance Comparison</h3>
@@ -403,8 +398,7 @@
 <td>94.13</td>
 </tr>
 </tbody>
-</table>
-</div>
+</table></div>
 <p>For broad knowledge and commonsense understanding tasks (MMLU, HellaSwag, ARC), Glyph achieves accuracy largely comparable to text-based models, but attains an unusually high score of 84.73 on ARC, significantly outperforming both GLM-4.1V-9B and Qwen3-8B. This result lies well beyond the typical performance range expected for 8–9B models, raising the possibility of data overlap or evaluation leakage. Given that portions of the ARC Challenge dataset are known to be widely present in public pretraining corpora, this anomaly more likely reflects potential overlap between Glyph’s pretraining data and the evaluation set. Nevertheless, it cannot be entirely ruled out that visualized inputs offer intrinsic advantages for such structured and format-sensitive reasoning tasks. By receiving spatial information such as layout, indentation, and symbol arrangement through the image channel, Glyph may implicitly enhance its perception of logical structure and formatting cues, thereby gaining additional benefits. A similar pattern is observed on TruthfulQA (MC1), where Glyph achieves an accuracy of 56.43, substantially higher than both GLM and Qwen (36.47 for each). This improvement may likewise</p>
 <p>be related to pretraining data distribution or alignment with evaluation templates. As an open- ended factual consistency benchmark, TruthfulQA features question stems and answer templates that frequently appear in instruction-tuning corpora; thus, Glyph’s unexpectedly strong performance may again reflect that visual inputs more easily capture implicit patterns in question formats or keyword positioning. In contrast, Glyph shows noticeable degradation relative to its base model on high-intensity reasoning and mathematical tasks such as BBH and GSM8K. The former primarily evaluates coherence across multi-step reasoning chains, while the latter requires precise numerical and symbolic computation. On these tasks, Glyph underperforms GLM-4.1V-9B by an average of approximately 10 percentage points, suggesting that visualized inputs still suffer from information dilution in scenarios requiring exact symbolic manipulation and long-chain reasoning. Possible contributing factors include the weakening of local logical cues due to visual token compression, difficulties for the decoder in maintaining equation consistency when processing non-linear layouts, and limitations in generating precise numerical symbol sequences from continuous visual semantic representations. On the HumanEval code generation benchmark, Glyph performs significantly worse than text- based models. Analysis of the outputs reveals that the primary issue lies in format non- compliance: HumanEval requires the output to be a complete, directly executable function definition, whereas Glyph often intermixes explanatory text or natural-language comments with code, causing most samples to fail automatic evaluation. Because samples with formatting errors cannot be executed, their true reasoning correctness cannot be reliably assessed. This highlights that, for tasks requiring strict adherence to output templates, visualized inputs still face challenges in format control and output constraint enforcement. On long-context tasks such as RULER, Glyph achieves the highest accuracy at 96.66, validating its strong ability to aggregate semantics and maintain consistency under extremely long inputs. Overall, aside from the anomalously high scores on ARC and TruthfulQA (MC1), Glyph exhibits mild performance degradation relative to its base model on several reasoning tasks, yet remains stable overall. These results indicate that, under visualized input conditions, Glyph retains strong semantic understanding and task generalization capabilities, while also revealing clear strengths and limitations across different reasoning regimes.</p>
 <h3 id="experimental-summary">Experimental Summary</h3>

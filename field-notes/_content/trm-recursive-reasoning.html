@@ -20,7 +20,7 @@ order: 3
 <p>In contrast, TRM merges these two modules into a single recursive network, denoted as net(x, y, z), which itself consists of only two to four extremely standard Transformer layers. This unified network jointly processes the input, latent variables, and intermediate representations. The authors argue that although the dual-recursion structure in HRM is biologically motivated, it introduces additional architectural complexity and hyper-parameter tuning difficulty during training, while providing only limited performance gains. As a result, this design is not strictly necessary. Notably, in TRM’s implementation, the latent variables y and z are combined via additive fusion when used as inputs. When produced as outputs, however, the two variables share the same network architecture, and are interpreted as either y or z solely based on the stage of recursion. This design allows the model to reuse a single, unified Transformer block without introducing any additional architectural components. Consequently, TRM is able to implement the proposed recursive reasoning algorithm entirely within a generic Transformer architecture. In other words, TRM fully encapsulates the recursive mechanism within the standard Transformer operator paradigm, preserving implementation simplicity while maintaining strong extensibility and framework compatibility. 2. Fixed-Point Approximation vs. Deep Supervision fL/fH HRM assumes that after a sufficient number of recursive updates using , the latent (zL, zH) (z*L , z*H) variables converge to a fixed point : L z) z*L ≈fL(z+ L z+ z*H ≈fH(z+ Hx), H Based on this assumption, HRM applies the implicit function theorem together with a one- step gradient approximation: gradients are back propagated only through the final fL fH application of and the final application of , while all preceding recursive steps are excluded from back propagation in order to save memory. TRM argues that this “convergence to a fixed point” assumption is unnecessary. Instead, TRM defines a full recursion as a sequence consisting of n consecutive applications fL fH of followed by one application of : zL ←fL(zL + zH + x) ⋯zL ←fL(zL + zH + x) , zH ←fH(zL + zH) n times Crucially, back propagation is performed through the entire recursion sequence, rather than being restricted to the final step. The intuition is straightforward: by allowing the model to observe gradients from the entire multi-step inner loop, rather than relying on a one-step approximation, training becomes more robust and generalization improves.</p>
 <p>Under the Deep Supervision training scheme, each recursion step is supervised independently. In other words, the model is explicitly trained to learn a function of the form: (zL, zH) →(z′ L, z′ H) = Refine(zL, zH) meaning that regardless of the initial state, each recursive update should move the output closer to the correct solution. As a consequence: • During early training, the model is repeatedly penalized, since every supervised step incurs a loss; • During later training, the model learns a self-correcting recursive refinement process; • As a result, the initial recursion steps that do not carry gradients in truncated back propagation schemes do not drift arbitrarily, but instead perform a sequence of stable and meaningful refinement operations. 3. Simplifying the Recursion Stopping Mechanism HRM employs an Adaptive Computation Time (ACT) mechanism implemented via a Q- learning–based halting head, which estimates the value of continuing versus stopping recursion. While conceptually flexible, this approach incurs substantial computational overhead and suffers from high variance and instability due to reinforcement learning dynamics. TRM adopts a fundamentally different strategy: it reframes adaptive recursion as a supervised classification problem. A simple binary classifier directly predicts whether the current output matches the target label and decides whether to halt recursion. This transformation converts a complex policy learning problem into a standard discriminative task, dramatically reducing training cost and improving stability. 4. Biological Analogies and Neural Rhythm Interpretations Parts of HRM’s design are motivated by neuroscientific analogies, such as hierarchical reasoning driven by high-frequency and low-frequency neural rhythms. However, TRM argues that such biological metaphors are difficult to validate empirically and bear no direct relationship to actual model performance. As a result, TRM completely removes this interpretative framework and instead focuses exclusively on verifiable computational mechanisms. Overall, the improvements introduced by TRM reveal that HRM’s performance primarily arises from the combination of recursive computation and deep supervision, rather than from complex fixed-point theory or biologically inspired components. Through systematic simplification, TRM achieves higher computational efficiency, stronger generalization performance, and clearer theoretical interpretability.</p>
 <h2 id="comparison-with-rnns">Comparison with RNNs</h2>
-<div class="table-container"><table class="data-table"><thead>
+<table class="data-table"><thead>
 <tr>
 <th>Dimension</th>
 <th>Classical RNN</th>
@@ -65,12 +65,11 @@ order: 3
 </tr>
 </tbody>
 </table>
-</div>
 <p>ht+1 = fθ(ht, xt) For a classical RNN: The primary goal is to remember the past and predict the future, allowing the hidden state to evolve continuously over time. (zt+1, yt+1) = fθ(x, zt, yt) For TRM / HRM: The input x is fixed, while the latent state z and output y are iteratively updated until convergence to a stable point. The objective is recursive reasoning, not temporal modeling. In summary: RNNs learn temporal evolution TRM learns step-by-step reasoning until a good solution is found</p>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-04-image-01.jpeg"/></figure>
 <h2 id="comparison-on-the-arc-agi-official-leaderboard">Comparison on the ARC-AGI Official Leaderboard</h2>
-<div class="table-container"><table class="data-table"><thead>
+<table class="data-table"><thead>
 <tr>
 <th>Model</th>
 <th>ARC-AGI-1</th>
@@ -93,12 +92,11 @@ order: 3
 </tr>
 </tbody>
 </table>
-</div>
 <p>Data source: ARC-AGI Official Leaderboard (https://arcprize.org/leaderboard) The results show that, under identical evaluation conditions, TRM significantly outperforms HRM on both ARC-AGI subtasks. The performance gap is particularly pronounced on the more challenging ARC-AGI-2, where TRM achieves more than a threefold improvement over HRM. Notably, TRM attains these results using a small-scale network with approximately 7M parameters, yet still achieves strong absolute scores. This demonstrates the effectiveness of its recursive reasoning mechanism and highlights its ability to generalize across diverse reasoning tasks despite limited model capacity.</p>
 <h2 id="reproduction-experiments-and-result-analysis">Reproduction Experiments and Result Analysis</h2>
 <p>This section presents our reproduction experiments and corresponding analysis for TRM. We conduct full reproductions on four representative tasks—Sudoku, Maze, ARC-AGI-1, and ARC- AGI-2—and compare our results with those reported in the original paper as well as with third- party results from the ARC-AGI Official Leaderboard. The comparative results are summarized below.</p>
 <h3 id="maze-hard">Maze (Hard)</h3>
-<div class="table-container"><table class="data-table"><thead>
+<table class="data-table"><thead>
 <tr>
 <th>This reproduction</th>
 <th>TRM (original paper)</th>
@@ -113,7 +111,6 @@ order: 3
 </tr>
 </tbody>
 </table>
-</div>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-05-image-01.png"/></figure>
 <figure>
@@ -123,7 +120,7 @@ order: 3
 <h3 id="sudoku-extreme">Sudoku-Extreme</h3>
 <p>In the Sudoku-Extreme task, the TRM paper evaluates two types of recursive architectures: an MLP-based recursion and an attention-based recursion.</p>
 <h3 id="mlp-based-recursion">MLP-Based Recursion</h3>
-<div class="table-container"><table class="data-table"><thead>
+<table class="data-table"><thead>
 <tr>
 <th>This reproduction</th>
 <th>TRM (original paper)</th>
@@ -138,14 +135,13 @@ order: 3
 </tr>
 </tbody>
 </table>
-</div>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-06-image-02.png"/></figure>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-06-image-01.png"/></figure>
 <p>The results clearly reveal severe overfitting. On the test set, accuracy rapidly declines after reaching an early peak, indicating unstable generalization behavior. Compared with the results reported in the original paper, the performance achieved in this single reproduction run is noticeably lower. This suggests that the MLP-based results reported in the original work may rely on best-case outcomes across multiple runs, rather than representing a consistently reproducible performance level. Overall, the MLP-based recursive block exhibits poor generalization stability on the Sudoku task and is highly sensitive to training hyperparameters and initialization.</p>
 <h3 id="attention-based-recursion">Attention-Based Recursion</h3>
-<div class="table-container"><table class="data-table"><thead>
+<table class="data-table"><thead>
 <tr>
 <th>This reproduction</th>
 <th>TRM (original paper)</th>
@@ -160,11 +156,10 @@ order: 3
 </tr>
 </tbody>
 </table>
-</div>
 <p>Under the same training configuration, a single reproduction run achieves a test accuracy of 0.750, slightly exceeding the 0.747 reported in the original paper. The training and test curves indicate a significantly more stable convergence process: • Training accuracy steadily increases to approximately 0.8 and then remains stable, without large oscillations. • Test accuracy exhibits a smooth upward trend and stabilizes in the 0.74–0.75 range after convergence, without noticeable degradation. These observations demonstrate that the attention-based architecture provides superior stability and generalization in recursive reasoning, effectively mitigating the overfitting behavior observed in the MLP-based variant. Overall, these results indicate that attention-based TRM is both more efficient and more robust on Sudoku-Extreme, validating the effectiveness of combining recursive computation with attention mechanisms.</p>
 <h3 id="arc-1">ARC-1</h3>
 <p>We reproduced the TRM model on the official ARC-AGI-1 benchmark and compared our results with those reported in the original paper as well as with scores from the official leaderboard. </p>
-<div class="table-container"><table class="data-table"><thead>
+<table class="data-table"><thead>
 <tr>
 <th rowspan="2">Model</th>
 <th colspan="3">TRM</th>
@@ -189,7 +184,6 @@ order: 3
 </tr>
 </tbody>
 </table>
-</div>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-07-image-02.png"/></figure>
 <figure>
@@ -198,7 +192,7 @@ order: 3
 <p>HRM achieves 40.3% in the original paper and 32.0% on the leaderboard. Although the reproduced TRM score is lower in absolute terms, the overall trend remains consistent with the original findings, and TRM still maintains a relative advantage over HRM. This performance gap suggests that TRM’s advantage stems from a robust structural improvement rather than from chance effects in a single experimental run. At the same time, it also indicates that TRM’s performance is sensitive to training configuration and data diversity. The training accuracy curve shows a rapid rise and early saturation, followed by a prolonged plateau in the 0.99–1.0 range. This “early saturation” behavior suggests that while the model can quickly fit the training data, it may suffer from insufficient data diversity or over- convergence. Given that ARC-AGI comprises a wide variety of reasoning sub-tasks, a single training configuration may not yield optimal generalization across all task types.</p>
 <h3 id="arc-2">ARC-2</h3>
 <p>We further reproduced TRM on the official ARC-AGI-2 benchmark and compared its performance with HRM, the original paper, and results from the official leaderboard. </p>
-<div class="table-container"><table class="data-table"><thead>
+<table class="data-table"><thead>
 <tr>
 <th rowspan="2">Model</th>
 <th colspan="3">TRM</th>
@@ -223,7 +217,6 @@ order: 3
 </tr>
 </tbody>
 </table>
-</div>
 <figure>
 <img alt="" loading="lazy" src="../../assets/article-images/trm-recursive-reasoning/page-08-image-01.png"/></figure>
 <figure>
