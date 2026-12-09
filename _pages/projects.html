@@ -1,0 +1,125 @@
+---
+title: Projects - Maxwell J. Yin
+description: Portfolio projects by Maxwell J. Yin, including CineSeek semantic movie search, Research Radar paper discovery, and retrieval research.
+page: projects
+nav: projects
+css: /assets/projects.css
+---
+
+<header>
+    <div class="header-inner">
+      <h1>Portfolio projects</h1>
+    </div>
+  </header>
+
+  <main class="content-wrap">
+    <section class="project-grid" aria-label="Project list">
+      <article class="project-card" id="cineseek">
+        <div class="project-preview preview-cineseek">
+          <img src="/project-previews/cineseek-search.png" alt="CineSeek semantic movie search demo screenshot" />
+        </div>
+        <div class="project-body">
+          <h2 class="project-title">CineSeek</h2>
+          <p>
+            <strong>Production-style semantic retrieval system with LLM agent orchestration</strong> for natural-language movie search.
+          </p>
+          <p class="muted">
+            CineSeek is a production-style retrieval system combining dense embeddings, FAISS ANN indexing, and an LLM-based agent for query rewriting, reranking, and result explanation.
+          </p>
+          <p class="muted">
+            The agent is integrated into the retrieval pipeline to improve robustness for complex natural-language queries, enabling better handling of ambiguity, intent refinement, and long-tail search scenarios under latency constraints.
+          </p>
+          <div class="tag-row">
+            <span class="tag">Semantic Search</span>
+            <span class="tag">FAISS</span>
+            <span class="tag">FastAPI</span>
+            <span class="tag">LLM Agent</span>
+            <span class="tag">Docker</span>
+          </div>
+          <div class="project-actions">
+            <a class="primary-link" href="https://github.com/maxwellyin/cineseek-semantic-search" target="_blank" rel="noopener">Source Code</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="project-card">
+        <div class="project-preview">
+          <img src="/project-previews/research-radar-shortlist-aligned.webp" alt="Research Radar shortlist with a recommended paper open in the reading panel" width="2080" height="1170" loading="lazy" />
+        </div>
+        <div class="project-body">
+          <h2 class="project-title">Research Radar</h2>
+          <p>
+            <strong>A personalized research discovery system</strong> that identifies relevant papers from arXiv and RSS feeds based on user-defined research interests.
+          </p>
+          <p class="muted">
+            Uses multi-stage LLM screening and reranking to produce a shortlist of up to five papers with concise, abstract-based introductions.
+          </p>
+          <div class="tag-row">
+            <span class="tag">Information Retrieval</span>
+            <span class="tag">Recommendation Systems</span>
+            <span class="tag">LLM Reranking</span>
+            <span class="tag">Multi-stage Ranking</span>
+          </div>
+          <div class="project-actions">
+            <a class="primary-link" href="https://github.com/maxwellyin/research-radar" target="_blank" rel="noopener">Source Code</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="project-card">
+        <div class="project-preview preview-adapters">
+          <img src="/project-previews/cineseek-adapters.webp" alt="CineSeek-Adapters movie retrieval pipeline with frozen encoders, item adapters, and similarity scoring" width="1672" height="941" loading="lazy" />
+        </div>
+        <div class="project-body">
+          <h2 class="project-title">CineSeek-Adapters</h2>
+          <p>
+            <strong>Lightweight retrieval adaptation project</strong> for improving a strong frozen sentence-transformer baseline under a realistic small-data setting.
+          </p>
+          <p class="muted">
+            Compares linear adapters, residual MLP adapters, and concat-based item fusion under full-catalog contrastive training, with evaluation across recall, MRR, NDCG, parameter count, and retrieval latency.
+          </p>
+          <p class="muted">
+            The main finding is that preserving title and overview as structured item-side signals can outperform deeper nonlinear adapters, suggesting that representation structure matters more than extra capacity in this setting.
+          </p>
+          <div class="tag-row">
+            <span class="tag">PyTorch</span>
+            <span class="tag">Retrieval</span>
+            <span class="tag">Contrastive Learning</span>
+            <span class="tag">Ablation Study</span>
+            <span class="tag">Embedding Adaptation</span>
+          </div>
+          <div class="project-actions">
+            <a class="primary-link" href="https://github.com/maxwellyin/cineseek-adapters" target="_blank" rel="noopener">Source Code</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="project-card">
+        <div class="project-preview preview-mm">
+          <img src="/project-previews/cineseek-mm-demo-results.png" alt="CineSeek-MM multimodal retrieval demo results screenshot" />
+        </div>
+        <div class="project-body">
+          <h2 class="project-title">CineSeek-MM</h2>
+          <p>
+            <strong>CLIP-based multimodal retrieval system</strong> for text, poster, and hybrid movie search.
+          </p>
+          <p class="muted">
+            Implements a CLIP-based dual-encoder pipeline using Vision Transformer (ViT) image features and text embeddings, with FAISS indexing and offline evaluation.
+          </p>
+          <p class="muted">
+            The project analyzes modality fusion strategies, retrieval behavior, and quality/latency tradeoffs across text-only, image-only, and hybrid queries in a CLIP-style embedding space.
+          </p>
+          <div class="tag-row">
+            <span class="tag">Multimodal Retrieval</span>
+            <span class="tag">CLIP</span>
+            <span class="tag">PyTorch</span>
+            <span class="tag">Evaluation</span>
+            <span class="tag">Image Search</span>
+          </div>
+          <div class="project-actions">
+            <a class="primary-link" href="https://github.com/maxwellyin/cineseek-multimodal" target="_blank" rel="noopener">Source Code</a>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>

@@ -37,11 +37,6 @@
     }
   }
 
-  const homeNavContainer = document.querySelector('[data-site-shell="home-nav"]');
-  if (homeNavContainer) {
-    homeNavContainer.innerHTML = renderLinks(navItems.filter((item) => item.page !== "home"));
-  }
-
   const footerContainer = document.querySelector('[data-site-shell="footer"]');
   if (footerContainer) {
     footerContainer.innerHTML = '© Maxwell J. Yin · <a id="fun-stuff" href="/games/snake/">Fun stuff 👀</a>';

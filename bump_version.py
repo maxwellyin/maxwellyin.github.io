@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Bump asset cache-busting query strings across the static site.
 
-The Field Notes build reads the same version from field-notes/versions.json,
-so it stays in sync when pages are regenerated.
+The site and Field Notes builds read the same version from
+field-notes/versions.json, so they stay in sync when pages are regenerated.
 """
 
 from __future__ import annotations

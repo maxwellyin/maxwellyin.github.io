@@ -24,20 +24,20 @@ from __future__ import annotations
 import argparse
 import datetime
 import html
-import json
 import math
 import re
 import subprocess
 import sys
 import tempfile
-import textwrap
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent))
+import sitegen  # noqa: E402
+
 CONTENT_DIR = ROOT / "_content"
 TEMPLATE_DIR = ROOT / "_templates"
 ARTICLES_DIR = ROOT / "articles"
-VERSIONS_FILE = ROOT / "versions.json"
 
 REQUIRED_FIELDS = (
     "title",
@@ -70,14 +70,9 @@ DATE_RE = re.compile(
 
 WORDS_PER_MINUTE = 220
 
-MATH_HEAD = (
-    '\n  <link crossorigin="anonymous" '
-    'href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" '
-    'rel="stylesheet"/>'
-)
+KATEX_CSS = "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"
 
-MATH_SCRIPTS = """
-  <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+MATH_SCRIPTS = """  <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
   <script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
   <script>
     window.addEventListener('DOMContentLoaded', function () {
@@ -91,71 +86,6 @@ MATH_SCRIPTS = """
       });
     });
   </script>"""
-
-
-def load_versions() -> dict[str, str]:
-    try:
-        data = json.loads(VERSIONS_FILE.read_text(encoding="utf-8"))
-        return {"site": str(data["site"]), "blog": str(data["blog"])}
-    except (OSError, KeyError, ValueError) as exc:
-        raise SystemExit(f"Cannot read {VERSIONS_FILE}: {exc}")
-
-
-def parse_front_matter(text: str, source: Path) -> tuple[dict[str, object], str]:
-    if not text.startswith("---\n"):
-        raise SystemExit(f"{source}: missing front matter (file must start with '---')")
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        raise SystemExit(f"{source}: front matter is not closed with '---'")
-
-    raw = text[4:end]
-    body = text[end + 5 :].strip("\n")
-    meta: dict[str, object] = {}
-    lines = raw.splitlines()
-    i = 0
-    while i < len(lines):
-        line = lines[i]
-        if not line.strip():
-            i += 1
-            continue
-        if ":" not in line:
-            raise SystemExit(f"{source}: invalid front-matter line: {line!r}")
-        key, value = line.split(":", 1)
-        key = key.strip()
-        value = value.strip()
-        if value == "|":
-            i += 1
-            block: list[str] = []
-            while i < len(lines):
-                nxt = lines[i]
-                if nxt.strip() == "" or nxt.startswith((" ", "\t")):
-                    block.append(nxt)
-                    i += 1
-                    continue
-                break
-            meta[key] = textwrap.dedent("\n".join(block)).strip("\n")
-            continue
-        meta[key] = value
-        i += 1
-
-    tags = meta.get("tags")
-    if isinstance(tags, str):
-        meta["tags"] = [part.strip() for part in tags.split(",") if part.strip()]
-
-    for field in REQUIRED_FIELDS:
-        if field not in meta or meta[field] == "":
-            raise SystemExit(f"{source}: missing required front-matter field {field!r}")
-
-    if not parse_date(str(meta["date"])):
-        raise SystemExit(
-            f"{source}: invalid date {meta['date']!r}; use e.g. 'December 2026'"
-        )
-
-    meta["order"] = int(str(meta.get("order", 10**9)))
-    meta["math"] = str(meta.get("math", "false")).lower() == "true"
-    meta["cover_width"] = int(str(meta.get("cover_width", "1024")))
-    meta["cover_height"] = int(str(meta.get("cover_height", "1536")))
-    return meta, body
 
 
 def parse_date(value: str) -> tuple[int, int] | None:
@@ -254,37 +184,45 @@ def build_toc(body: str) -> str:
 
 def render_article(slug: str, meta: dict[str, object], body: str, versions: dict[str, str]) -> str:
     template = (TEMPLATE_DIR / "article.html").read_text(encoding="utf-8")
-
-    head_extra = ""
-    if meta["math"]:
-        head_extra += MATH_HEAD
-    styles = str(meta.get("styles", "")).strip()
-    if styles:
-        indented = "\n".join("    " + line for line in styles.splitlines())
-        head_extra += f"\n  <style>\n{indented}\n  </style>"
-
-    scripts = MATH_SCRIPTS if meta["math"] else ""
-
     values = {
         "TITLE": html.escape(str(meta["title"])),
         "SUBTITLE": html.escape(str(meta["subtitle"])),
-        "DESCRIPTION": html.escape(str(meta["description"]), quote=True),
         "DATE": html.escape(str(meta["date"])),
         "READ": html.escape(str(meta["read"])),
         "WORDS": html.escape(str(meta["words"])),
         "BODY": body,
         "TOC": build_toc(body),
-        "HEAD_EXTRA": head_extra,
-        "SCRIPTS": scripts,
-        "SITE_VERSION": versions["site"],
-        "BLOG_VERSION": versions["blog"],
     }
     for key, value in values.items():
         template = template.replace("{{" + key + "}}", value)
-
     if re.search(r"\{\{[A-Z_]+\}\}", template):
         raise SystemExit(f"{slug}: unresolved template placeholder")
-    return template
+
+    extra_head = ""
+    styles = str(meta.get("styles", "")).strip()
+    if styles:
+        indented = "\n".join("    " + line for line in styles.splitlines())
+        extra_head += f"  <style>\n{indented}\n  </style>"
+
+    scripts = MATH_SCRIPTS if meta["math"] else ""
+    site_script = sitegen.site_script(versions)
+    scripts = f"{scripts}\n{site_script}" if scripts else site_script
+
+    css: tuple[tuple[str, str | None], ...] = (("/field-notes/blog.css", "blog"),)
+    if meta["math"]:
+        css += ((KATEX_CSS, None),)
+
+    return sitegen.render_page(
+        page="field-notes",
+        title=f'{meta["title"]} - Field Notes - Maxwell J. Yin',
+        description=str(meta["description"]),
+        body=template,
+        versions=versions,
+        css=css,
+        extra_head=extra_head,
+        scripts=scripts,
+        active="field-notes",
+    )
 
 
 def render_card(slug: str, meta: dict[str, object]) -> str:
@@ -311,11 +249,20 @@ def render_index(entries: list[tuple[str, dict[str, object]]], versions: dict[st
     template = (TEMPLATE_DIR / "index.html").read_text(encoding="utf-8")
     cards = "\n\n".join(render_card(slug, meta) for slug, meta in entries)
     template = template.replace("{{CARDS}}", cards)
-    template = template.replace("{{SITE_VERSION}}", versions["site"])
-    template = template.replace("{{BLOG_VERSION}}", versions["blog"])
     if re.search(r"\{\{[A-Z_]+\}\}", template):
         raise SystemExit("index: unresolved template placeholder")
-    return template
+    return sitegen.render_page(
+        page="field-notes",
+        title="Field Notes - Maxwell J. Yin",
+        description=(
+            "Long-form technical notes, research reproductions, and architecture "
+            "analysis by Maxwell J. Yin."
+        ),
+        body=template,
+        versions=versions,
+        css=(("/field-notes/blog.css", "blog"),),
+        active="field-notes",
+    )
 
 
 def collect() -> list[tuple[str, dict[str, object], str]]:
@@ -324,7 +271,22 @@ def collect() -> list[tuple[str, dict[str, object], str]]:
         if source.suffix.lower() not in {".md", ".html"}:
             continue
         text = source.read_text(encoding="utf-8")
-        meta, body = parse_front_matter(text, source)
+        meta, body = sitegen.parse_front_matter(text, source, REQUIRED_FIELDS)
+
+        tags = meta.get("tags")
+        if isinstance(tags, str):
+            meta["tags"] = [part.strip() for part in tags.split(",") if part.strip()]
+
+        if not parse_date(str(meta["date"])):
+            raise SystemExit(
+                f"{source}: invalid date {meta['date']!r}; use e.g. 'December 2026'"
+            )
+
+        meta["order"] = int(str(meta.get("order", 10**9)))
+        meta["math"] = str(meta.get("math", "false")).lower() == "true"
+        meta["cover_width"] = int(str(meta.get("cover_width", "1024")))
+        meta["cover_height"] = int(str(meta.get("cover_height", "1536")))
+
         if source.suffix.lower() == ".md":
             body = markdown_to_html(body, meta, source)
         apply_defaults(source.stem, meta, body)
@@ -404,9 +366,8 @@ Display math uses `\\[ ... \\]`; inline math uses `\\( ... \\)`.
 """
     path.write_text(front_matter, encoding="utf-8")
     print(f"wrote {path.relative_to(ROOT.parent)}")
-    print("Next: add the cover image, then run python3 field-notes/build.py")
+    print("Next: add the cover image, then run python3 build_site.py")
     return path
-
 
 
 def main() -> int:
@@ -427,7 +388,7 @@ def main() -> int:
         scaffold(args.new)
         return 0
 
-    versions = load_versions()
+    versions = sitegen.load_versions()
     entries = collect()
 
     outputs: dict[Path, str] = {}
@@ -440,30 +401,7 @@ def main() -> int:
         [(slug, meta) for slug, meta, _ in entries], versions
     )
 
-    stale: list[Path] = []
-    for path, rendered in outputs.items():
-        current = path.read_text(encoding="utf-8") if path.exists() else None
-        if current == rendered:
-            continue
-        stale.append(path)
-        if not args.check:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(rendered, encoding="utf-8")
-            print(f"wrote {path.relative_to(ROOT.parent)}")
-
-    if args.check:
-        if stale:
-            print("Generated files are out of date:")
-            for path in stale:
-                print(f"  {path.relative_to(ROOT.parent)}")
-            print("Run: python3 field-notes/build.py")
-            return 1
-        print("Field Notes pages are up to date.")
-        return 0
-
-    if not stale:
-        print("Field Notes pages are already up to date.")
-    return 0
+    return sitegen.sync_outputs(outputs, args.check)
 
 
 if __name__ == "__main__":

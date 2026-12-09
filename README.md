@@ -3,6 +3,37 @@
 Personal site: home, projects, papers, and [Field Notes](https://maxwellyin.com/field-notes/).
 It is plain static HTML/CSS/JS served by GitHub Pages, with no runtime build step.
 
+## Site pages
+
+The root pages (home, projects, contact, news) are generated from
+`_pages/` and `_templates/` so the document head, navigation, and footer live
+in one place.
+
+```
+_pages/                 page sources (HTML body + front matter)
+_templates/
+  page.html             document shell
+  partials/head.html    shared head, fonts, styles, metadata
+  partials/nav.html     shared navigation
+  partials/footer.html  shared footer
+build_site.py           builds the root pages and Field Notes
+sitegen.py              shared parsing, rendering, and version helpers
+```
+
+Directories starting with `_` are ignored by GitHub Pages, so sources and
+templates are not published.
+
+Regenerate everything, or verify the committed output is current:
+
+```sh
+python3 build_site.py
+python3 build_site.py --check
+```
+
+Editing a file in `_pages/` works the same way as adding a Field Notes source:
+change the body or front matter, then run the build. The output keeps the same
+URLs (`/`, `/projects`, `/contact`, `/news/`).
+
 ## Field Notes
 
 Article pages and the Field Notes index are generated from shared templates so
@@ -54,7 +85,7 @@ templates are not published.
 4. Generate and preview:
 
    ```sh
-   python3 field-notes/build.py
+   python3 build_site.py
    python3 -m http.server 8770
    # open http://localhost:8770/field-notes/
    ```
@@ -79,7 +110,7 @@ templates are not published.
   math and `\[ ... \]` for display math.
 - Article-specific CSS goes in `styles: |`; shared styling belongs in
   `field-notes/blog.css`.
-- `python3 field-notes/build.py --check` exits non-zero if a generated page is
+- `python3 build_site.py --check` exits non-zero if any generated page is
   stale. The GitHub Actions workflow runs the same check on every push.
 - `python3 bump_version.py` refreshes asset cache-busting query strings and
   updates `field-notes/versions.json` so regenerated pages stay consistent.

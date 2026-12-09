@@ -1,16 +1,24 @@
-name: Field Notes
+name: Site build
 
 on:
   push:
     paths:
+      - "_pages/**"
+      - "_templates/**"
       - "field-notes/**"
+      - "build_site.py"
+      - "sitegen.py"
       - "bump_version.py"
-      - ".github/workflows/field-notes.yml"
+      - ".github/workflows/site.yml"
   pull_request:
     paths:
+      - "_pages/**"
+      - "_templates/**"
       - "field-notes/**"
+      - "build_site.py"
+      - "sitegen.py"
       - "bump_version.py"
-      - ".github/workflows/field-notes.yml"
+      - ".github/workflows/site.yml"
 
 jobs:
   build-check:
@@ -23,4 +31,4 @@ jobs:
       - name: Install Pandoc
         run: sudo apt-get update && sudo apt-get install --no-install-recommends -y pandoc
       - name: Verify generated pages are current
-        run: python3 field-notes/build.py --check
+        run: python3 build_site.py --check
