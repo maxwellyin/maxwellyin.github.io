@@ -54,6 +54,16 @@
       font-weight: 700;
       border: 1px solid rgba(255, 255, 255, 0.05);
     }
+    .score-gold {
+      color: #fbbf24;
+    }
+    .score-danger {
+      color: #ef4444;
+    }
+    #end-score {
+      font-size: 1.5rem;
+      margin-bottom: 24px;
+    }
     .nav-links {
       display: flex;
       gap: 12px;
@@ -159,9 +169,9 @@
   </div>
 
   <div class="status-bar">
-    <div style="color: #fbbf24;">Score: <span id="score">0</span></div>
+    <div class="score-gold">Score: <span id="score">0</span></div>
     <div>Target: <span id="target">500</span></div>
-    <div style="color: #ef4444;">Time: <span id="timer">60</span>s</div>
+    <div class="score-danger">Time: <span id="timer">60</span>s</div>
   </div>
 
   <div id="game-container">
@@ -169,7 +179,7 @@
     <canvas id="gameCanvas" width="800" height="600"></canvas>
     <div id="game-over" class="overlay hidden">
       <h2 id="end-title">Time's Up!</h2>
-      <p id="end-score" style="font-size: 1.5rem; margin-bottom: 24px;">Your Score: 0</p>
+      <p id="end-score">Your Score: 0</p>
       <button id="restart-btn" class="btn">Play Again</button>
     </div>
   </div>

@@ -24,6 +24,26 @@
       font-weight: 700;
       font-variant-numeric: tabular-nums;
     }
+    .game-title-row {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    #diff-select {
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      background: var(--bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+    .score-danger {
+      color: #ef4444;
+    }
+    .score-muted {
+      opacity: 0.5;
+    }
     #reset {
       cursor: pointer;
       user-select: none;
@@ -97,9 +117,9 @@
     <div class="game-header">
       <div>
         <p class="eyebrow">Hidden Game</p>
-        <div style="display: flex; align-items: baseline; gap: 12px;">
+        <div class="game-title-row">
           <h1>Minesweeper</h1>
-          <select id="diff-select" style="padding: 4px 8px; border-radius: 6px; border: 1px solid var(--border); font-size: 0.85rem; background: var(--bg); color: var(--text); cursor: pointer;">
+          <select id="diff-select">
             <option value="10">10x10</option>
             <option value="15">15x15</option>
             <option value="20">20x20</option>
@@ -110,9 +130,9 @@
     </div>
     
     <div class="status-bar">
-      <div id="mines-count" style="color: #ef4444;">010</div>
+      <div id="mines-count" class="score-danger">010</div>
       <div id="reset" title="Restart Game">😊</div>
-      <div id="timer" style="opacity: 0.5;">000</div>
+      <div id="timer" class="score-muted">000</div>
     </div>
     
     <div id="board" oncontextmenu="return false;"></div>
