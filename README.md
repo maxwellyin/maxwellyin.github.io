@@ -34,6 +34,14 @@ Editing a file in `_pages/` works the same way as adding a Field Notes source:
 change the body or front matter, then run the build. The output keeps the same
 URLs (`/`, `/projects`, `/contact`, `/news/`).
 
+## Games
+
+The light game pages share `games/game-shell.css` (Tetris and Minesweeper use
+it directly; Gold Miner and Snake keep their own themes). The animated blob
+background used by `/games/` and `/aurora/` lives in
+`assets/blob-background.js`; each page only supplies a canvas, base fill, and
+alpha values.
+
 ## Field Notes
 
 Article pages and the Field Notes index are generated from shared templates so
