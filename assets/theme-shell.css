@@ -17,7 +17,7 @@
   position: sticky;
   top: 0;
   z-index: 1000;
-  line-height: 1.5 !important;
+  line-height: 1.5;
 }
 
 .nav-links {
@@ -33,43 +33,43 @@
 .brand {
   font-size: 1.15rem;
   font-weight: 750;
-  color: #0f172a !important;
+  color: #0f172a;
   letter-spacing: -0.02em;
-  line-height: 1.2 !important;
+  line-height: 1.2;
 }
 
 .nav-links a {
-  color: #475569 !important;
-  border: 1px solid transparent !important;
-  border-radius: 8px !important;
-  padding: 6px 12px !important;
-  font-weight: 550 !important;
-  font-size: 0.88rem !important;
-  transition: all var(--transition) !important;
-  line-height: 1.2 !important;
+  color: #475569;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-weight: 550;
+  font-size: 0.88rem;
+  transition: all var(--transition);
+  line-height: 1.2;
 }
 
 .nav-links a:hover {
-  background: #f1f5f9 !important;
-  color: #0f172a !important;
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 .nav-links a.active {
-  background: #f1f5f9 !important;
-  color: #0f172a !important;
-  border-color: rgba(226, 232, 240, 0.8) !important;
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: rgba(226, 232, 240, 0.8);
 }
 
 /* ── Re-styled Subpage Headers ── */
 header {
-  background: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%) !important;
-  color: var(--text) !important;
-  padding: 48px 0 24px !important;
-  border-bottom: none !important;
+  background: linear-gradient(180deg, #ffffff 0%, var(--bg) 100%);
+  color: var(--text);
+  padding: 48px 0 24px;
+  border-bottom: none;
 }
 
 header::before {
-  display: none !important;
+  display: none;
 }
 
 .header-inner {
@@ -79,12 +79,12 @@ header::before {
 }
 
 .header-inner h1 {
-  color: #0f172a !important;
+  color: #0f172a;
   max-width: var(--max-width);
 }
 
 .header-inner .subtitle {
-  color: var(--muted) !important;
+  color: var(--muted);
 }
 
 /* ── Global Footer ── */
@@ -210,7 +210,7 @@ footer {
     display: block;
     width: 100%;
     text-align: center;
-    padding: 10px 16px !important;
+    padding: 10px 16px;
   }
   
   .content-wrap,
