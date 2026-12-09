@@ -59,11 +59,11 @@
 .index-card,
 .article-card,
 .meta-card {
-  background: var(--card) !important;
-  border: 1px solid rgba(148, 163, 184, 0.35) !important;
-  border-radius: var(--radius-lg) !important;
-  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04), var(--shadow) !important;
-  transition: all var(--transition) !important;
+  background: var(--card);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04), var(--shadow);
+  transition: all var(--transition);
 }
 
 .project-card:hover,
@@ -71,88 +71,88 @@
 .index-card:hover,
 .article-card:hover,
 .meta-card:hover {
-  box-shadow: var(--shadow-lg) !important;
-  transform: translateY(-3px) !important;
-  border-color: var(--border-hover) !important;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-3px);
+  border-color: var(--border-hover);
 }
 
 /* Card Paragraph Layouts (Unified to prevent unbalanced right whitespace) */
 .section-card .editorial-text,
 .intro-card p,
 .about-card p {
-  max-width: none !important;
+  max-width: none;
 }
 
 /* Global Buttons & Action Links */
 .primary-link,
 .button.primary {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 42px !important;
-  padding: 0 18px !important;
-  border-radius: 999px !important;
-  font-weight: 700 !important;
-  text-decoration: none !important;
-  font-size: 0.92rem !important;
-  transition: all var(--transition) !important;
-  background: var(--accent) !important;
-  color: white !important;
-  border: 1px solid transparent !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 0.92rem;
+  transition: all var(--transition);
+  background: var(--accent);
+  color: white;
+  border: 1px solid transparent;
 }
 
 .primary-link:hover,
 .button.primary:hover {
-  background: var(--accent-dark) !important;
-  color: white !important;
-  transform: translateY(-1px) !important;
-  box-shadow: 0 4px 12px var(--accent-glow) !important;
-  text-decoration: none !important;
+  background: var(--accent-dark);
+  color: white;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px var(--accent-glow);
+  text-decoration: none;
 }
 
 .secondary-link,
 .button.secondary {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  min-height: 42px !important;
-  padding: 0 18px !important;
-  border-radius: 999px !important;
-  font-weight: 700 !important;
-  text-decoration: none !important;
-  font-size: 0.92rem !important;
-  transition: all var(--transition) !important;
-  border: 1px solid rgba(37, 99, 235, 0.2) !important;
-  background: var(--card) !important;
-  color: var(--accent) !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  font-weight: 700;
+  text-decoration: none;
+  font-size: 0.92rem;
+  transition: all var(--transition);
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  background: var(--card);
+  color: var(--accent);
 }
 
 .secondary-link:hover,
 .button.secondary:hover {
-  background: var(--soft) !important;
-  color: var(--accent-dark) !important;
-  border-color: var(--accent-dark) !important;
-  transform: translateY(-1px) !important;
-  text-decoration: none !important;
+  background: var(--soft);
+  color: var(--accent-dark);
+  border-color: var(--accent-dark);
+  transform: translateY(-1px);
+  text-decoration: none;
 }
 
 /* Global Tag / Pill Component */
 .tag {
-  display: inline-flex !important;
-  align-items: center !important;
-  padding: 6px 11px !important;
-  border-radius: 999px !important;
-  background: #eef2ff !important;
-  color: #1e3a8a !important;
-  border: 1px solid rgba(29, 78, 216, 0.12) !important;
-  font-size: 0.85rem !important;
-  font-weight: 700 !important;
-  transition: all var(--transition) !important;
-  text-decoration: none !important;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #eef2ff;
+  color: #1e3a8a;
+  border: 1px solid rgba(29, 78, 216, 0.12);
+  font-size: 0.85rem;
+  font-weight: 700;
+  transition: all var(--transition);
+  text-decoration: none;
 }
 
 .tag:hover {
-  background: #e0e7ff !important;
-  transform: translateY(-1px) !important;
-  text-decoration: none !important;
+  background: #e0e7ff;
+  transform: translateY(-1px);
+  text-decoration: none;
 }
